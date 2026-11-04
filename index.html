@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise DC/DR Network Architecture | Multi-Homed BGP & Palo Alto Lab</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-color: #38bdf8;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+        header {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            padding: 3rem 1rem;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+        header h1 {
+            color: var(--accent-color);
+            margin-bottom: 0.5rem;
+            font-size: 2.2rem;
+        }
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .card h2 {
+            color: var(--accent-color);
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 0.5rem;
+            margin-top: 0;
+        }
+        ul {
+            padding-left: 1.5rem;
+        }
+        li {
+            margin-bottom: 0.75rem;
+        }
+        .highlight {
+            color: var(--accent-color);
+            font-weight: 600;
+        }
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border-color);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Enterprise DC/DR Network Architecture Lab</h1>
+        <p>Multi-Homed BGP IP Transit, ECMP Routing, & Palo Alto Virtual Router Segmentation</p>
+    </header>
+
+    <div class="container">
+        <!-- Architecture Overview -->
+        <div class="card">
+<h2>1. Architecture Overview & Topology</h2>
+            <p>ဤ Lab ဒီဇိုင်းသည် Data Center (DC) နှင့် Disaster Recovery (DR) အကြား မြင့်မားသော High Availability (HA) နှင့် Traffic Redundancy ကို ဖန်တັ້ງပေးထားခြင်း ဖြစ်ပါသည်။ ISP ၂ ခုနှင့် eBGP Peering ချိတ်ဆက်ထားပြီး DC ကို Active အဖြစ်လည်းကောင်း၊ DR ကို Standby အဖြစ်လည်းကောင်း ပုံစံထုတ်ထားပါသည်။</p>
+            <ul>
+                <li><strong>DC Active Role:</strong> IGW1 နှင့် IGW2 တို့မှတစ်ဆင့် BGP IP Transit ကို Active အနေဖြင့် တာဝန်ယူပေးသည်။</li>
+                <li><strong>ECMP & Round Robin:</strong> DC Palo Alto တွင် ECMP (Equal-Cost Multi-Path) ကို အသုံးပြု၍ ISP နှစ်ခုကြား Traffic များကို Load Balance / Round Robin ပြုလုပ်ပေးသည်။</li>
+                <li><strong>DR Standby & Virtual Router Segmentation:</strong> DC တစ်ခုလုံး Down သ မှသာ DR PA မှ Public IP များကို Active ဖြစ်စေပြီး Internet Services များကို ဆက်လက် တာဝန်ယူသည်။ ထို့ပြင် DR PA တွင် Virtual Router နှစ်ခုခွဲ၍ IP Transit နှင့် DIA Traffic များကို သီးသန့် ခွဲထုတ်ပေးထားသည်။</li>
+            </ul>
+        </div>
+
+        <!-- High Availability & Failover Mechanism -->
+        <div class="card">
+<h2>2. Failover & Traffic Path Mechanisms</h2>
+            <ul>
+                <li><strong>IGW1 & IGW2 Link Failover:</strong> DC တွင် IGW1 ၏ IP Transit Link ကျသွားပါက IGW2 မှ သတ်မှတ်ထားသော Public Prefixes များကို ဆက်လက် ထိန်းသိမ်း တာဝန်ယူပေးသည်။ ထို့အတူ IGW2 ကျလျှင်လည်း IGW1 က ပြန်လည် တာဝန်ယူသည်။</li>
+                <li><strong>DC-to-DR Failover:</strong> DC တစ်ခုလုံး (Totally Down) ဖြစ်သွားမှသာ DR PA တွင် BGP နှင့် Routing များ အလုပ်စလုပ်ပြီး DR site မှတစ်ဆင့် Internet Services များကို အဆက်မပြတ် ဆက်လက် လုပ်ဆောင်နိုင်မည် ဖြစ်သည်။</li>
+                <li><strong>Virtual Router Isolation (DR):</strong> DR PA တွင် Virtual Router များကို ခွဲခြားထားခြင်းဖြင့် IP Transit လင့်ခ်နှင့် DIA လင့်ခ်ကြား Traffic များ မရောထွေးဘဲ Policy အတိုင်း တိကျစွာ ထွက်ရှိစေရန် စီမံထားသည်။</li>
+            </ul>
+        </div>
+
+        <!-- Technologies Used -->
+        <div class="card">
+<h2>3. Key Technologies & Features</h2>
+            <ul>
+                <li><span class="highlight">BGP Routing & eBGP Peering:</span> ISP1 နှင့် ISP2 တို့နှင့် ASN ချိတ်ဆက်ခြင်း။</li>
+                <li><span class="highlight">AS-Path Prepending & Local Preference:</span> Path Selection နှင့် Active/Standby Traffic Engineering ပြုလုပ်ခြင်း။</li>
+                <li><span class="highlight">Palo Alto Networks Next-Gen Firewall:</span> PBF (Policy-Based Forwarding), NAT (Dynamic IP and Port), နှင့် Security Policies တည်ဆောက်ခြင်း။</li>
+                <li><span class="highlight">Virtual Router Segmentation:</span> Default VR နှင့် VR-IP-Transit အဖြစ် VR များ ခွဲခြားခြင်း။</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>&copy; 2026 Enterprise Network Architecture Lab. Designed for Knowledge Sharing.</p>
+    </div>
+
+</body>
+</html>
