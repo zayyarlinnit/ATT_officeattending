@@ -78,7 +78,6 @@
 
     <header>
         <h1>Enterprise DC/DR Network Architecture Lab</h1>
-        <img src="topology.png" alt="Enterprise DC/DR Network Topology" style="width:100%; max-width:800px; height:auto; margin-top:1rem; border-radius:6px; border:1px solid #334155;">
         <p>Multi-Homed BGP IP Transit, ECMP Routing, & Palo Alto Virtual Router Segmentation</p>
     </header>
 
@@ -88,6 +87,7 @@
 <h2>1. Architecture Overview & Topology</h2>
             <p>ဤ Lab ဒီဇိုင်းသည် Data Center (DC) နှင့် Disaster Recovery (DR) အကြား မြင့်မားသော High Availability (HA) နှင့် Traffic Redundancy ကို ဖန်တັ້ງပေးထားခြင်း ဖြစ်ပါသည်။ ISP ၂ ခုနှင့် eBGP Peering ချိတ်ဆက်ထားပြီး DC ကို Active အဖြစ်လည်းကောင်း၊ DR ကို Standby အဖြစ်လည်းကောင်း ပုံစံထုတ်ထားပါသည်။</p>
             <ul>
+                <img src="topology.png" alt="Enterprise DC/DR Network Topology" style="width:100%; max-width:900px; height:auto; margin-top:1.5rem; border-radius:6px; border:1px solid #334155; display:block; margin-left:auto; margin-right:auto;">
                 <li><strong>DC Active Role:</strong> IGW1 နှင့် IGW2 တို့မှတစ်ဆင့် BGP IP Transit ကို Active အနေဖြင့် တာဝန်ယူပေးသည်။</li>
                 <li><strong>ECMP & Round Robin:</strong> DC Palo Alto တွင် ECMP (Equal-Cost Multi-Path) ကို အသုံးပြု၍ ISP နှစ်ခုကြား Traffic များကို Load Balance / Round Robin ပြုလုပ်ပေးသည်။</li>
                 <li><strong>DR Standby & Virtual Router Segmentation:</strong> DC တစ်ခုလုံး Down သ မှသာ DR PA မှ Public IP များကို Active ဖြစ်စေပြီး Internet Services များကို ဆက်လက် တာဝန်ယူသည်။ ထို့ပြင် DR PA တွင် Virtual Router နှစ်ခုခွဲ၍ IP Transit နှင့် DIA Traffic များကို သီးသန့် ခွဲထုတ်ပေးထားသည်။</li>
