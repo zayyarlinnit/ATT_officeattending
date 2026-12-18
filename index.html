@@ -25,6 +25,75 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
+
+    /* LOGIN & REGISTER PORTAL */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      background: linear-gradient(160deg, var(--navy-dark) 0%, var(--navy) 55%, var(--navy-light) 100%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: #FFFFFF;
+      border-radius: 18px;
+      padding: 24px 22px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.35);
+    }
+    .login-logo { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 14px; }
+    .login-logo h1 { font-size: 18px; color: var(--navy); margin-top: 8px; }
+    .login-logo p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #F1F5F9;
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 14px;
+      gap: 4px;
+    }
+    .auth-tab {
+      background: transparent;
+      color: var(--muted);
+      padding: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 8px;
+    }
+    .auth-tab.active {
+      background: #FFFFFF;
+      color: var(--navy);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .auth-panel { display: none; }
+    .auth-panel.active { display: block; }
+    .login-err, .login-ok {
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .login-err { background: #FEE2E2; color: #991B1B; }
+    .login-ok { background: #DCFCE7; color: #166534; }
+    .demo-creds {
+      margin-top: 14px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .demo-creds strong { color: var(--navy); }
+    .app-shell { display: none; }
+    .app-shell.active { display: block; }
+
     header {
       background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
       color: #fff;
@@ -45,6 +114,7 @@
       border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
+      white-space: nowrap;
     }
     .clock-box {
       margin-top: 14px;
@@ -128,6 +198,12 @@
       font-size: 12px;
       flex: 1;
     }
+    .role-select-inline {
+      width: auto;
+      margin-bottom: 0;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
     .muted { color: var(--muted); font-size: 12px; }
     .meta-note { font-size: 11px; color: var(--navy-light); margin-top: 4px; }
     input, select, textarea {
@@ -185,154 +261,255 @@
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand-row">
-      <svg width="42" height="42" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-        <rect width="120" height="120" rx="22" fill="#00304E"/>
-        <path d="M84 34 A40 40 0 1 0 84 86" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
-        <path d="M77 40 A32 32 0 1 0 77 80" fill="none" stroke="#00A8E8" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="M46 72 L56 46 L66 72 L60 68 L56 66 L52 68 Z" fill="#FFFFFF"/>
-        <text x="68" y="70" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="900" font-size="24">TT</text>
-      </svg>
-      <div>
-        <div class="brand-title">Applied Technology &amp; Trust</div>
-        <div class="brand-sub">Office Attendance &bull; Mon–Fri 9:00 AM – 5:30 PM</div>
-      </div>
-      <div class="role-badge" id="headerRole">Employee</div>
-    </div>
-    <div class="clock-box">
-      <div>
-        <div class="clock-time" id="mmtClock">--:--:--</div>
-        <div class="muted" style="color:#CBD5E1;font-size:11px;">Myanmar Standard Time (UTC+6:30)</div>
-      </div>
-      <div class="clock-date">
-        <div id="gregDate">---</div>
-        <div class="mm-date" id="myanmarDate">မြန်မာသက္ကရာဇ်</div>
-      </div>
-    </div>
-  </header>
 
-  <main>
-    <!-- HOME TAB -->
-    <section id="tab-home" class="tab-page active">
-      <div class="card">
-        <h2>
-          <span>Today's Attendance</span>
-          <span class="status-pill pill-ok" id="todayStatus">Not Checked In</span>
-        </h2>
-        <div class="stats-grid" style="margin-bottom:14px;">
-          <div class="stat-box">
-            <div class="stat-num" id="inTime">--:--</div>
-            <div class="stat-lbl">Check In</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-num" id="outTime">--:--</div>
-            <div class="stat-lbl">Check Out</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-num" id="lateMins">0m</div>
-            <div class="stat-lbl" id="lateLbl">Late / OT</div>
-          </div>
-        </div>
-        <div class="btn-row">
-          <button class="btn-in" onclick="checkIn()">Office IN</button>
-          <button class="btn-out" onclick="checkOut()">Office OUT</button>
-        </div>
+  <!-- LOGIN / REGISTER PORTAL -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-logo">
+        <svg width="60" height="60" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <rect width="120" height="120" rx="26" fill="#00304E"/>
+          <path d="M84 34 A40 40 0 1 0 84 86" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+          <path d="M77 40 A32 32 0 1 0 77 80" fill="none" stroke="#00A8E8" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M46 72 L56 46 L66 72 L60 68 L56 66 L52 68 Z" fill="#FFFFFF"/>
+          <text x="68" y="70" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="900" font-size="24">TT</text>
+        </svg>
+        <h1>Applied Technology &amp; Trust</h1>
+        <p>Office Attendance Portal</p>
       </div>
 
-      <div class="card">
-        <h2>This Month Summary</h2>
-        <div class="stats-grid">
-          <div class="stat-box">
-            <div class="stat-num" id="statPresent">0</div>
-            <div class="stat-lbl">Present Days</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-num" id="statLate">0</div>
-            <div class="stat-lbl">Late Days</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-num" id="statPendingLeave">0</div>
-            <div class="stat-lbl">Pending Leave</div>
-          </div>
-        </div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabBtnLogin" onclick="switchAuthTab('login')">Sign In</button>
+        <button class="auth-tab" id="tabBtnRegister" onclick="switchAuthTab('register')">Register</button>
       </div>
 
-      <div class="card">
-        <h2>Upcoming Myanmar Holidays</h2>
-        <div id="holidayList"></div>
-      </div>
-    </section>
+      <div id="loginError" class="login-err"></div>
+      <div id="loginSuccess" class="login-ok"></div>
 
-    <!-- HISTORY TAB -->
-    <section id="tab-history" class="tab-page">
-      <div class="card">
-        <h2>
-          <span>Attendance Logs</span>
-          <button class="btn-secondary" onclick="exportCSV()">Export CSV</button>
-        </h2>
-        <div id="historyList"></div>
+      <!-- SIGN IN PANEL -->
+      <div id="panelLogin" class="auth-panel active">
+        <label class="muted">Username</label>
+        <input type="text" id="loginUser" placeholder="Enter username" autocomplete="username" />
+        <label class="muted">Password</label>
+        <input type="password" id="loginPass" placeholder="Enter password" autocomplete="current-password" />
+        <button class="btn-out" style="width:100%;" onclick="handleLogin()">Sign In</button>
       </div>
-    </section>
 
-    <!-- LEAVE TAB -->
-    <section id="tab-leave" class="tab-page">
-      <div class="card">
-        <h2>Request Leave</h2>
-        <select id="leaveType">
-          <option value="Casual Leave">Casual Leave</option>
-          <option value="Medical Leave">Medical Leave</option>
-          <option value="Annual Leave">Annual Leave</option>
-          <option value="Emergency Leave">Emergency Leave</option>
+      <!-- REGISTER PANEL -->
+      <div id="panelRegister" class="auth-panel">
+        <label class="muted">Full Name</label>
+        <input type="text" id="regName" placeholder="e.g. Kyaw Kyaw" />
+        <label class="muted">Username</label>
+        <input type="text" id="regUser" placeholder="e.g. kyawkyaw" autocomplete="off" />
+        <label class="muted">Password</label>
+        <input type="password" id="regPass" placeholder="Create password" autocomplete="new-password" />
+        <label class="muted">Position / Role</label>
+        <select id="regRole">
+          <option value="Staff">Staff — Attendance &amp; Submit Leave Only</option>
+          <option value="Line Manager">Line Manager — Approve / Reject Leave</option>
+          <option value="Admin">Admin — Full Access &amp; User Management</option>
         </select>
-        <input type="date" id="leaveDate" />
-        <textarea id="leaveReason" rows="2" placeholder="Reason for leave..."></textarea>
-        <button class="btn-out" style="width:100%;" onclick="submitLeave()">Submit Leave Request</button>
+        <button class="btn-in" style="width:100%;" onclick="handleRegister()">Create Account &amp; Sign In</button>
       </div>
-      <div class="card">
-        <h2>
-          <span>Leave Requests &amp; Approvals</span>
-          <span class="muted" id="leaveCountLbl">0 requests</span>
-        </h2>
-        <div id="leaveList"></div>
-      </div>
-    </section>
 
-    <!-- PROFILE TAB -->
-    <section id="tab-profile" class="tab-page">
-      <div class="card">
-        <h2>Employee &amp; Role Settings</h2>
-        <label class="muted">Active Role (for Leave Approval)</label>
-        <select id="userRole">
-          <option value="Employee">Employee</option>
-          <option value="Line Manager">Line Manager</option>
-          <option value="Admin">Admin</option>
-        </select>
-        <label class="muted">Your Name</label>
-        <input type="text" id="empName" placeholder="e.g. Zay Yar Lin" />
-        <label class="muted">Office Grace Period (Minutes after 9:00 AM)</label>
-        <input type="number" id="graceMinutes" value="15" min="0" max="60" />
-        <button class="btn-out" style="width:100%;" onclick="saveSettings()">Save Settings</button>
+      <div class="demo-creds">
+        <strong>Default Portal Accounts:</strong><br/>
+        &bull; <strong>Admin:</strong> <code>admin</code> / <code>admin123</code><br/>
+        &bull; <strong>Line Manager:</strong> <code>manager</code> / <code>manager123</code><br/>
+        &bull; <strong>Staff:</strong> <code>staff</code> / <code>staff123</code>
       </div>
-      <div class="card">
-        <h2>Data Management</h2>
-        <button class="btn-secondary" style="width:100%;margin-bottom:8px;" onclick="exportCSV()">Download Attendance CSV</button>
-        <button class="btn-danger" style="width:100%;padding:10px;" onclick="resetData()">Reset Demo Data</button>
-      </div>
-    </section>
-  </main>
+    </div>
+  </div>
 
-  <nav class="bottom-nav">
-    <button class="nav-btn active" onclick="switchTab('home', this)"><span>🏠</span>Home</button>
-    <button class="nav-btn" onclick="switchTab('history', this)"><span>🕒</span>History</button>
-    <button class="nav-btn" onclick="switchTab('leave', this)"><span>📝</span>Leave</button>
-    <button class="nav-btn" onclick="switchTab('profile', this)"><span>⚙️</span>Profile</button>
-  </nav>
+  <!-- MAIN APP -->
+  <div id="appShell" class="app-shell">
+    <header>
+      <div class="brand-row">
+        <svg width="42" height="42" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <rect width="120" height="120" rx="22" fill="#00304E"/>
+          <path d="M84 34 A40 40 0 1 0 84 86" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+          <path d="M77 40 A32 32 0 1 0 77 80" fill="none" stroke="#00A8E8" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M46 72 L56 46 L66 72 L60 68 L56 66 L52 68 Z" fill="#FFFFFF"/>
+          <text x="68" y="70" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="900" font-size="24">TT</text>
+        </svg>
+        <div>
+          <div class="brand-title">Applied Technology &amp; Trust</div>
+          <div class="brand-sub" id="headerUserSub">Office Attendance &bull; Mon–Fri 9:00 AM – 5:30 PM</div>
+        </div>
+        <div class="role-badge" id="headerRole">Staff</div>
+      </div>
+      <div class="clock-box">
+        <div>
+          <div class="clock-time" id="mmtClock">--:--:--</div>
+          <div class="muted" style="color:#CBD5E1;font-size:11px;">Myanmar Standard Time (UTC+6:30)</div>
+        </div>
+        <div class="clock-date">
+          <div id="gregDate">---</div>
+          <div class="mm-date" id="myanmarDate">မြန်မာသက္ကရာဇ်</div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- HOME TAB -->
+      <section id="tab-home" class="tab-page active">
+        <div class="card">
+          <h2>
+            <span>Today's Attendance</span>
+            <span class="status-pill pill-ok" id="todayStatus">Not Checked In</span>
+          </h2>
+          <div class="stats-grid" style="margin-bottom:14px;">
+            <div class="stat-box">
+              <div class="stat-num" id="inTime">--:--</div>
+              <div class="stat-lbl">Check In</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="outTime">--:--</div>
+              <div class="stat-lbl">Check Out</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="lateMins">0m</div>
+              <div class="stat-lbl" id="lateLbl">Late / OT</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn-in" onclick="checkIn()">Office IN</button>
+            <button class="btn-out" onclick="checkOut()">Office OUT</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>This Month Summary</h2>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-num" id="statPresent">0</div>
+              <div class="stat-lbl">Present Days</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="statLate">0</div>
+              <div class="stat-lbl">Late Days</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="statPendingLeave">0</div>
+              <div class="stat-lbl">Pending Leave</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Upcoming Myanmar Holidays</h2>
+          <div id="holidayList"></div>
+        </div>
+      </section>
+
+      <!-- HISTORY TAB -->
+      <section id="tab-history" class="tab-page">
+        <div class="card">
+          <h2>
+            <span>Attendance Logs</span>
+            <button class="btn-secondary" onclick="exportCSV()">Export CSV</button>
+          </h2>
+          <div id="historyList"></div>
+        </div>
+      </section>
+
+      <!-- LEAVE TAB -->
+      <section id="tab-leave" class="tab-page">
+        <div class="card">
+          <h2>Request Leave</h2>
+          <select id="leaveType">
+            <option value="Casual Leave">Casual Leave</option>
+            <option value="Medical Leave">Medical Leave</option>
+            <option value="Annual Leave">Annual Leave</option>
+            <option value="Emergency Leave">Emergency Leave</option>
+          </select>
+          <input type="date" id="leaveDate" />
+          <textarea id="leaveReason" rows="2" placeholder="Reason for leave..."></textarea>
+          <button class="btn-out" style="width:100%;" onclick="submitLeave()">Submit Leave Request</button>
+        </div>
+        <div class="card">
+          <h2>
+            <span id="leaveSectionTitle">Leave Requests &amp; Approvals</span>
+            <span class="muted" id="leaveCountLbl">0 requests</span>
+          </h2>
+          <div id="leaveList"></div>
+        </div>
+      </section>
+
+      <!-- PROFILE TAB -->
+      <section id="tab-profile" class="tab-page">
+        <div class="card">
+          <h2>Account Information</h2>
+          <div class="list-item">
+            <div class="list-item-row">
+              <span class="muted">Full Name</span>
+              <strong id="profName">-</strong>
+            </div>
+          </div>
+          <div class="list-item">
+            <div class="list-item-row">
+              <span class="muted">Username</span>
+              <strong id="profUser">-</strong>
+            </div>
+          </div>
+          <div class="list-item">
+            <div class="list-item-row">
+              <span class="muted">Position / Role</span>
+              <span class="status-pill pill-leave" id="profRole">-</span>
+            </div>
+          </div>
+          <div class="list-item">
+            <div class="list-item-row">
+              <span class="muted">Leave Approval Access</span>
+              <strong id="profApproval">-</strong>
+            </div>
+          </div>
+          <button class="btn-danger" style="width:100%;margin-top:12px;padding:11px;" onclick="handleLogout()">Sign Out</button>
+        </div>
+
+        <div class="card" id="adminSettingsCard" style="display:none;">
+          <h2>Office Settings (Admin Only)</h2>
+          <label class="muted">Office Grace Period (Minutes after 9:00 AM)</label>
+          <input type="number" id="graceMinutes" value="15" min="0" max="60" />
+          <button class="btn-out" style="width:100%;" onclick="saveSettings()">Save Office Settings</button>
+        </div>
+
+        <div class="card" id="adminUsersCard" style="display:none;">
+          <h2>Role &amp; Account Management (Admin Only)</h2>
+          <div class="muted" style="margin-bottom:8px;">Change any staff member's mapped position permission below, or add a new account.</div>
+          <div id="userList" style="margin-bottom:14px;"></div>
+          <h2 style="margin-top:10px;">Add New Account</h2>
+          <input type="text" id="newDisplayName" placeholder="Full Name (e.g. Su Su)" />
+          <input type="text" id="newUsername" placeholder="Username (e.g. susu)" />
+          <input type="password" id="newPassword" placeholder="Password" />
+          <select id="newUserRole">
+            <option value="Staff">Staff (No Approval Permission)</option>
+            <option value="Line Manager">Line Manager (Approval Permission)</option>
+            <option value="Admin">Admin (Full Permission)</option>
+          </select>
+          <button class="btn-in" style="width:100%;" onclick="createUser()">Create Account</button>
+        </div>
+
+        <div class="card">
+          <h2>Data Management</h2>
+          <button class="btn-secondary" style="width:100%;margin-bottom:8px;" onclick="exportCSV()">Download Attendance CSV</button>
+          <button class="btn-danger" id="resetDemoBtn" style="width:100%;padding:10px;display:none;" onclick="resetData()">Reset Demo Data</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" onclick="switchTab('home', this)"><span>🏠</span>Home</button>
+      <button class="nav-btn" onclick="switchTab('history', this)"><span>🕒</span>History</button>
+      <button class="nav-btn" onclick="switchTab('leave', this)"><span>📝</span>Leave</button>
+      <button class="nav-btn" onclick="switchTab('profile', this)"><span>⚙️</span>Profile</button>
+    </nav>
+  </div>
 
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'att_attendance_v2';
+    const STORAGE_KEY = 'att_attendance_v4';
+    const SESSION_KEY = 'att_session_v4';
     const HOLIDAYS = [
       { date: '2026-12-25', name: 'Christmas Day' },
       { date: '2027-01-01', name: 'New Year Day' },
@@ -344,15 +521,21 @@
 
     function defaultState() {
       return {
-        settings: { empName: 'Zay Yar Lin', role: 'Employee', graceMinutes: 15 },
+        settings: { graceMinutes: 15 },
+        users: [
+          { username: 'admin', password: 'admin123', name: 'Zay Yar Lin', role: 'Admin' },
+          { username: 'manager', password: 'manager123', name: 'Line Manager', role: 'Line Manager' },
+          { username: 'staff', password: 'staff123', name: 'Staff Member', role: 'Staff' }
+        ],
         logs: [
-          { date: '2026-12-16', inTime: '08:54', outTime: '17:38', status: 'On Time', lateMin: 0, otMin: 8 },
-          { date: '2026-12-17', inTime: '10:25', outTime: '17:32', status: 'Late', lateMin: 85, otMin: 2 }
+          { date: '2026-12-16', user: 'staff', name: 'Staff Member', inTime: '08:54', outTime: '17:38', status: 'On Time', lateMin: 0, otMin: 8 },
+          { date: '2026-12-17', user: 'staff', name: 'Staff Member', inTime: '10:25', outTime: '17:32', status: 'Late', lateMin: 85, otMin: 2 }
         ],
         leaves: [
           {
             id: 1001,
-            employee: 'Zay Yar Lin',
+            username: 'staff',
+            employee: 'Staff Member',
             type: 'Casual Leave',
             date: '2026-12-21',
             reason: 'Family matter',
@@ -379,19 +562,118 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
+    function getSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function setSession(user) {
+      if (user) localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+      else localStorage.removeItem(SESSION_KEY);
+    }
+
+    function switchAuthTab(tab) {
+      document.getElementById('loginError').style.display = 'none';
+      document.getElementById('loginSuccess').style.display = 'none';
+      const isLogin = tab === 'login';
+      document.getElementById('tabBtnLogin').classList.toggle('active', isLogin);
+      document.getElementById('tabBtnRegister').classList.toggle('active', !isLogin);
+      document.getElementById('panelLogin').classList.toggle('active', isLogin);
+      document.getElementById('panelRegister').classList.toggle('active', !isLogin);
+    }
+
+    function handleLogin() {
+      const u = document.getElementById('loginUser').value.trim().toLowerCase();
+      const p = document.getElementById('loginPass').value;
+      const errEl = document.getElementById('loginError');
+      const okEl = document.getElementById('loginSuccess');
+      okEl.style.display = 'none';
+      const state = loadState();
+      const found = state.users.find(acc => acc.username.toLowerCase() === u && acc.password === p);
+      if (!found) {
+        errEl.textContent = 'Invalid username or password.';
+        errEl.style.display = 'block';
+        return;
+      }
+      errEl.style.display = 'none';
+      setSession({ username: found.username, name: found.name, role: found.role });
+      document.getElementById('loginPass').value = '';
+      bootApp();
+      showToast(`Welcome, ${found.name} (${found.role})`);
+    }
+
+    function handleRegister() {
+      const name = document.getElementById('regName').value.trim();
+      const username = document.getElementById('regUser').value.trim().toLowerCase();
+      const password = document.getElementById('regPass').value;
+      const role = document.getElementById('regRole').value;
+      const errEl = document.getElementById('loginError');
+      const okEl = document.getElementById('loginSuccess');
+      errEl.style.display = 'none';
+      okEl.style.display = 'none';
+
+      if (!name || !username || !password) {
+        errEl.textContent = 'Please enter Full Name, Username, and Password.';
+        errEl.style.display = 'block';
+        return;
+      }
+      const state = loadState();
+      if (state.users.some(acc => acc.username.toLowerCase() === username)) {
+        errEl.textContent = 'Username is already taken. Please choose another.';
+        errEl.style.display = 'block';
+        return;
+      }
+      const newUser = { username, password, name, role };
+      state.users.push(newUser);
+      saveState(state);
+
+      setSession({ username: newUser.username, name: newUser.name, role: newUser.role });
+      document.getElementById('regName').value = '';
+      document.getElementById('regUser').value = '';
+      document.getElementById('regPass').value = '';
+      bootApp();
+      showToast(`Registered & signed in as ${role}`);
+    }
+
+    function handleLogout() {
+      setSession(null);
+      document.getElementById('appShell').classList.remove('active');
+      document.getElementById('loginScreen').style.display = 'flex';
+      switchAuthTab('login');
+    }
+
+    function bootApp() {
+      const session = getSession();
+      if (!session) {
+        document.getElementById('appShell').classList.remove('active');
+        document.getElementById('loginScreen').style.display = 'flex';
+        return;
+      }
+      // Always sync latest role from state in case Admin updated it
+      const state = loadState();
+      const fresh = state.users.find(u => u.username.toLowerCase() === session.username.toLowerCase());
+      if (fresh) {
+        session.role = fresh.role;
+        session.name = fresh.name;
+        setSession(session);
+      }
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('appShell').classList.add('active');
+      render();
+    }
+
     function nowMMT() {
       const now = new Date();
       const utc = now.getTime() + now.getTimezoneOffset() * 60000;
       return new Date(utc + 6.5 * 3600000);
     }
 
-    function fmtDate(d) {
-      return d.toISOString().slice(0, 10);
-    }
-
-    function fmtTime(d) {
-      return d.toTimeString().slice(0, 5);
-    }
+    function fmtDate(d) { return d.toISOString().slice(0, 10); }
+    function fmtTime(d) { return d.toTimeString().slice(0, 5); }
 
     function formatDuration(totalMins) {
       const mins = Math.max(0, Math.round(totalMins || 0));
@@ -425,6 +707,8 @@
     }
 
     function checkIn() {
+      const session = getSession();
+      if (!session) return;
       const state = loadState();
       const d = nowMMT();
       const today = fmtDate(d);
@@ -435,13 +719,13 @@
       let lateMin = minsNow > startMins + grace ? minsNow - startMins : 0;
       let status = lateMin > 0 ? 'Late' : 'On Time';
 
-      let log = state.logs.find(x => x.date === today);
+      let log = state.logs.find(x => x.date === today && x.user === session.username);
       if (log && log.inTime) {
         showToast('Already checked in today!');
         return;
       }
       if (!log) {
-        log = { date: today, inTime: tStr, outTime: '', status, lateMin, otMin: 0 };
+        log = { date: today, user: session.username, name: session.name, inTime: tStr, outTime: '', status, lateMin, otMin: 0 };
         state.logs.unshift(log);
       } else {
         log.inTime = tStr;
@@ -454,15 +738,17 @@
     }
 
     function checkOut() {
+      const session = getSession();
+      if (!session) return;
       const state = loadState();
       const d = nowMMT();
       const today = fmtDate(d);
       const tStr = fmtTime(d);
       const minsNow = d.getHours() * 60 + d.getMinutes();
       const endMins = 17 * 60 + 30;
-      let log = state.logs.find(x => x.date === today);
+      let log = state.logs.find(x => x.date === today && x.user === session.username);
       if (!log) {
-        log = { date: today, inTime: '', outTime: tStr, status: 'Out Only', lateMin: 0, otMin: Math.max(0, minsNow - endMins) };
+        log = { date: today, user: session.username, name: session.name, inTime: '', outTime: tStr, status: 'Out Only', lateMin: 0, otMin: Math.max(0, minsNow - endMins) };
         state.logs.unshift(log);
       } else {
         log.outTime = tStr;
@@ -475,6 +761,8 @@
     }
 
     function submitLeave() {
+      const session = getSession();
+      if (!session) return;
       const state = loadState();
       const type = document.getElementById('leaveType').value;
       const date = document.getElementById('leaveDate').value;
@@ -482,7 +770,8 @@
       if (!date) { showToast('Please choose a leave date'); return; }
       state.leaves.unshift({
         id: Date.now(),
-        employee: state.settings.empName || 'Employee',
+        username: session.username,
+        employee: session.name,
         type,
         date,
         reason: reason || 'Personal',
@@ -499,42 +788,96 @@
     }
 
     function decideLeave(id, decision) {
-      const state = loadState();
-      const role = state.settings.role || 'Employee';
-      if (role !== 'Admin' && role !== 'Line Manager') {
-        showToast('Switch role to Admin or Line Manager in Profile');
+      const session = getSession();
+      if (!session || (session.role !== 'Admin' && session.role !== 'Line Manager')) {
+        showToast('Permission denied: Approvers only');
         return;
       }
+      const state = loadState();
       const item = state.leaves.find(l => l.id === id);
       if (!item) return;
       const commentEl = document.getElementById(`comment-${id}`);
       const comment = commentEl ? commentEl.value.trim() : '';
       const d = nowMMT();
       item.status = decision;
-      item.approver = state.settings.empName || role;
-      item.approverRole = role;
+      item.approver = session.name;
+      item.approverRole = session.role;
       item.decisionAt = `${fmtDate(d)} ${fmtTime(d)}`;
       item.comment = comment;
       saveState(state);
       render();
-      showToast(`Leave ${decision} by ${role}`);
+      showToast(`Leave ${decision} by ${session.role}`);
     }
 
     function saveSettings() {
+      const session = getSession();
+      if (!session || session.role !== 'Admin') {
+        showToast('Admin permission required');
+        return;
+      }
       const state = loadState();
-      state.settings.role = document.getElementById('userRole').value;
-      state.settings.empName = document.getElementById('empName').value.trim() || 'Employee';
       state.settings.graceMinutes = parseInt(document.getElementById('graceMinutes').value || '15', 10);
       saveState(state);
       render();
-      showToast(`Saved (${state.settings.role})`);
+      showToast('Office settings saved');
+    }
+
+    function createUser() {
+      const session = getSession();
+      if (!session || session.role !== 'Admin') {
+        showToast('Admin permission required');
+        return;
+      }
+      const name = document.getElementById('newDisplayName').value.trim();
+      const username = document.getElementById('newUsername').value.trim().toLowerCase();
+      const password = document.getElementById('newPassword').value;
+      const role = document.getElementById('newUserRole').value;
+      if (!name || !username || !password) {
+        showToast('Please fill name, username, and password');
+        return;
+      }
+      const state = loadState();
+      if (state.users.some(u => u.username.toLowerCase() === username)) {
+        showToast('Username already exists');
+        return;
+      }
+      state.users.push({ username, password, name, role });
+      saveState(state);
+      document.getElementById('newDisplayName').value = '';
+      document.getElementById('newUsername').value = '';
+      document.getElementById('newPassword').value = '';
+      render();
+      showToast(`Account created for ${name} (${role})`);
+    }
+
+    function updateUserRole(username, newRole) {
+      const session = getSession();
+      if (!session || session.role !== 'Admin') {
+        showToast('Admin permission required');
+        return;
+      }
+      const state = loadState();
+      const user = state.users.find(u => u.username.toLowerCase() === username.toLowerCase());
+      if (!user) return;
+      user.role = newRole;
+      saveState(state);
+      if (session.username.toLowerCase() === username.toLowerCase()) {
+        session.role = newRole;
+        setSession(session);
+      }
+      render();
+      showToast(`Updated ${user.name} → ${newRole}`);
     }
 
     function exportCSV() {
+      const session = getSession();
       const state = loadState();
-      const rows = [['Date','Check In','Check Out','Status','Late Duration','OT Duration']];
-      state.logs.forEach(l => rows.push([
+      const isApprover = session && (session.role === 'Admin' || session.role === 'Line Manager');
+      const visibleLogs = isApprover ? state.logs : state.logs.filter(l => l.user === session.username);
+      const rows = [['Date','Employee','Check In','Check Out','Status','Late Duration','OT Duration']];
+      visibleLogs.forEach(l => rows.push([
         l.date,
+        l.name || l.user || '',
         l.inTime,
         l.outTime,
         l.status,
@@ -552,6 +895,11 @@
     }
 
     function resetData() {
+      const session = getSession();
+      if (!session || session.role !== 'Admin') {
+        showToast('Admin permission required');
+        return;
+      }
       localStorage.removeItem(STORAGE_KEY);
       render();
       showToast('Demo data reset');
@@ -565,13 +913,17 @@
     }
 
     function render() {
+      const session = getSession();
+      if (!session) return;
       const state = loadState();
-      const role = state.settings.role || 'Employee';
-      const isApprover = role === 'Admin' || role === 'Line Manager';
-      document.getElementById('headerRole').textContent = role;
+      const isAdmin = session.role === 'Admin';
+      const isApprover = isAdmin || session.role === 'Line Manager';
+
+      document.getElementById('headerRole').textContent = session.role;
+      document.getElementById('headerUserSub').textContent = `${session.name} • Mon–Fri 9:00 AM – 5:30 PM`;
 
       const today = fmtDate(nowMMT());
-      const tLog = state.logs.find(x => x.date === today);
+      const tLog = state.logs.find(x => x.date === today && x.user === session.username);
 
       document.getElementById('inTime').textContent = tLog && tLog.inTime ? tLog.inTime : '--:--';
       document.getElementById('outTime').textContent = tLog && tLog.outTime ? tLog.outTime : '--:--';
@@ -590,35 +942,40 @@
       pill.textContent = tLog ? tLog.status : 'Not Checked In';
       pill.className = 'status-pill ' + (tLog ? (tLog.status === 'Late' ? 'pill-late' : (tLog.status === 'Early Out' ? 'pill-early' : 'pill-ok')) : 'pill-ok');
 
-      document.getElementById('statPresent').textContent = state.logs.length;
-      document.getElementById('statLate').textContent = state.logs.filter(x => x.lateMin > 0).length;
-      document.getElementById('statPendingLeave').textContent = state.leaves.filter(x => x.status === 'Pending').length;
+      const visibleLogs = isApprover ? state.logs : state.logs.filter(l => l.user === session.username);
+      const visibleLeaves = isApprover ? state.leaves : state.leaves.filter(l => l.username === session.username);
+
+      document.getElementById('statPresent').textContent = visibleLogs.length;
+      document.getElementById('statLate').textContent = visibleLogs.filter(x => x.lateMin > 0).length;
+      document.getElementById('statPendingLeave').textContent = visibleLeaves.filter(x => x.status === 'Pending').length;
 
       document.getElementById('holidayList').innerHTML = HOLIDAYS.map(h =>
         `<div class="list-item"><div class="list-item-row"><span>${h.name}</span><span class="muted">${h.date}</span></div></div>`
       ).join('');
 
-      document.getElementById('historyList').innerHTML = state.logs.map(l => {
+      document.getElementById('historyList').innerHTML = visibleLogs.length ? visibleLogs.map(l => {
         const extra = l.lateMin > 0 ? ` &bull; Late: <strong>${formatDuration(l.lateMin)}</strong>` : (l.otMin > 0 ? ` &bull; OT: ${formatDuration(l.otMin)}` : '');
+        const who = isApprover && l.name ? ` <span class="muted">(${l.name})</span>` : '';
         return `<div class="list-item">
           <div class="list-item-row">
             <div>
-              <strong>${l.date}</strong>
+              <strong>${l.date}</strong>${who}
               <div class="muted">In: ${l.inTime || '--:--'} &bull; Out: ${l.outTime || '--:--'}${extra}</div>
             </div>
             <span class="status-pill ${l.status === 'Late' ? 'pill-late' : (l.status === 'Early Out' ? 'pill-early' : 'pill-ok')}">${l.status}</span>
           </div>
         </div>`;
-      }).join('');
+      }).join('') : '<div class="muted">No attendance records yet.</div>';
 
-      document.getElementById('leaveCountLbl').textContent = `${state.leaves.length} request${state.leaves.length === 1 ? '' : 's'}`;
-      document.getElementById('leaveList').innerHTML = state.leaves.length ? state.leaves.map(l => {
+      document.getElementById('leaveSectionTitle').textContent = isApprover ? 'Leave Requests & Approvals' : 'My Leave Requests';
+      document.getElementById('leaveCountLbl').textContent = `${visibleLeaves.length} request${visibleLeaves.length === 1 ? '' : 's'}`;
+      document.getElementById('leaveList').innerHTML = visibleLeaves.length ? visibleLeaves.map(l => {
         const pillCls = l.status === 'Approved' ? 'pill-approved' : (l.status === 'Rejected' ? 'pill-rejected' : 'pill-pending');
         const decisionMeta = l.status !== 'Pending'
           ? `<div class="meta-note">${l.status} by ${l.approver} (${l.approverRole}) on ${l.decisionAt}${l.comment ? ' — "' + l.comment + '"' : ''}</div>`
           : (isApprover
               ? `<div class="approval-actions">
-                  <input type="text" id="comment-${l.id}" placeholder="Optional manager comment..." />
+                  <input type="text" id="comment-${l.id}" placeholder="Optional comment..." />
                   <button class="btn-approve" onclick="decideLeave(${l.id}, 'Approved')">Approve</button>
                   <button class="btn-reject" onclick="decideLeave(${l.id}, 'Rejected')">Reject</button>
                 </div>`
@@ -626,7 +983,7 @@
         return `<div class="list-item">
           <div class="list-item-row">
             <div>
-              <strong>${l.type}</strong> <span class="muted">(${l.employee || 'Employee'})</span>
+              <strong>${l.type}</strong> <span class="muted">(${l.employee || 'Staff'})</span>
               <div class="muted">${l.date} &bull; ${l.reason}</div>
             </div>
             <span class="status-pill ${pillCls}">${l.status}</span>
@@ -635,9 +992,30 @@
         </div>`;
       }).join('') : '<div class="muted">No leave requests yet.</div>';
 
-      document.getElementById('userRole').value = role;
-      document.getElementById('empName').value = state.settings.empName || '';
-      document.getElementById('graceMinutes').value = state.settings.graceMinutes ?? 15;
+      document.getElementById('profName').textContent = session.name;
+      document.getElementById('profUser').textContent = session.username;
+      document.getElementById('profRole').textContent = session.role;
+      document.getElementById('profApproval').textContent = isApprover ? 'Allowed (Approve / Reject)' : 'Not Allowed (Submit Leave Only)';
+
+      document.getElementById('adminSettingsCard').style.display = isAdmin ? 'block' : 'none';
+      document.getElementById('adminUsersCard').style.display = isAdmin ? 'block' : 'none';
+      document.getElementById('resetDemoBtn').style.display = isAdmin ? 'block' : 'none';
+
+      if (isAdmin) {
+        document.getElementById('graceMinutes').value = state.settings.graceMinutes ?? 15;
+        document.getElementById('userList').innerHTML = state.users.map(u =>
+          `<div class="list-item">
+            <div class="list-item-row">
+              <div><strong>${u.name}</strong><div class="muted">${u.username}</div></div>
+              <select class="role-select-inline" onchange="updateUserRole('${u.username}', this.value)">
+                <option value="Staff" ${u.role === 'Staff' ? 'selected' : ''}>Staff</option>
+                <option value="Line Manager" ${u.role === 'Line Manager' ? 'selected' : ''}>Line Manager</option>
+                <option value="Admin" ${u.role === 'Admin' ? 'selected' : ''}>Admin</option>
+              </select>
+            </div>
+          </div>`
+        ).join('');
+      }
     }
 
     if ('serviceWorker' in navigator) {
@@ -645,7 +1023,7 @@
     }
     updateClock();
     setInterval(updateClock, 1000);
-    render();
+    bootApp();
   </script>
 </body>
 </html>
