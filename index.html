@@ -37,6 +37,15 @@
     .brand-row { display: flex; align-items: center; gap: 12px; }
     .brand-title { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
     .brand-sub { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+    .role-badge {
+      margin-left: auto;
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
     .clock-box {
       margin-top: 14px;
       background: rgba(255,255,255,0.12);
@@ -72,6 +81,8 @@
     button:active { transform: scale(0.98); }
     .btn-in { background: var(--green); color: #fff; }
     .btn-out { background: var(--navy); color: #fff; }
+    .btn-approve { background: var(--green); color: #fff; font-size: 12px; padding: 7px 12px; border-radius: 8px; }
+    .btn-reject { background: var(--red); color: #fff; font-size: 12px; padding: 7px 12px; border-radius: 8px; }
     .btn-secondary { background: #E2E8F0; color: var(--text); font-size: 13px; padding: 9px 12px; }
     .btn-danger { background: var(--red); color: #fff; font-size: 12px; padding: 6px 10px; }
     .status-pill {
@@ -80,25 +91,45 @@
       border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
+      white-space: nowrap;
     }
     .pill-ok { background: #DCFCE7; color: #166534; }
     .pill-late { background: #FEF3C7; color: #92400E; }
     .pill-leave { background: #DBEAFE; color: #1E40AF; }
+    .pill-pending { background: #FEF3C7; color: #92400E; }
+    .pill-approved { background: #DCFCE7; color: #166534; }
+    .pill-rejected { background: #FEE2E2; color: #991B1B; }
     .pill-early { background: #FEE2E2; color: #991B1B; }
     .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
     .stat-box { background: var(--bg); padding: 10px 6px; border-radius: 10px; }
-    .stat-num { font-size: 18px; font-weight: 700; color: var(--navy); }
+    .stat-num { font-size: 16px; font-weight: 700; color: var(--navy); }
     .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
     .list-item {
       border-bottom: 1px solid var(--border);
       padding: 10px 0;
+      font-size: 13px;
+    }
+    .list-item-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13px;
+      gap: 8px;
     }
     .list-item:last-child { border-bottom: none; }
+    .approval-actions {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .approval-actions input {
+      margin-bottom: 0;
+      padding: 7px 10px;
+      font-size: 12px;
+      flex: 1;
+    }
     .muted { color: var(--muted); font-size: 12px; }
+    .meta-note { font-size: 11px; color: var(--navy-light); margin-top: 4px; }
     input, select, textarea {
       width: 100%;
       padding: 10px;
@@ -167,6 +198,7 @@
         <div class="brand-title">Applied Technology &amp; Trust</div>
         <div class="brand-sub">Office Attendance &bull; Mon–Fri 9:00 AM – 5:30 PM</div>
       </div>
+      <div class="role-badge" id="headerRole">Employee</div>
     </div>
     <div class="clock-box">
       <div>
@@ -199,7 +231,7 @@
           </div>
           <div class="stat-box">
             <div class="stat-num" id="lateMins">0m</div>
-            <div class="stat-lbl">Late / OT</div>
+            <div class="stat-lbl" id="lateLbl">Late / OT</div>
           </div>
         </div>
         <div class="btn-row">
@@ -220,8 +252,8 @@
             <div class="stat-lbl">Late Days</div>
           </div>
           <div class="stat-box">
-            <div class="stat-num" id="statLeave">0</div>
-            <div class="stat-lbl">Leave Days</div>
+            <div class="stat-num" id="statPendingLeave">0</div>
+            <div class="stat-lbl">Pending Leave</div>
           </div>
         </div>
       </div>
@@ -258,7 +290,10 @@
         <button class="btn-out" style="width:100%;" onclick="submitLeave()">Submit Leave Request</button>
       </div>
       <div class="card">
-        <h2>Leave Requests</h2>
+        <h2>
+          <span>Leave Requests &amp; Approvals</span>
+          <span class="muted" id="leaveCountLbl">0 requests</span>
+        </h2>
         <div id="leaveList"></div>
       </div>
     </section>
@@ -266,8 +301,14 @@
     <!-- PROFILE TAB -->
     <section id="tab-profile" class="tab-page">
       <div class="card">
-        <h2>Employee &amp; Office Settings</h2>
-        <label class="muted">Employee Name</label>
+        <h2>Employee &amp; Role Settings</h2>
+        <label class="muted">Active Role (for Leave Approval)</label>
+        <select id="userRole">
+          <option value="Employee">Employee</option>
+          <option value="Line Manager">Line Manager</option>
+          <option value="Admin">Admin</option>
+        </select>
+        <label class="muted">Your Name</label>
         <input type="text" id="empName" placeholder="e.g. Zay Yar Lin" />
         <label class="muted">Office Grace Period (Minutes after 9:00 AM)</label>
         <input type="number" id="graceMinutes" value="15" min="0" max="60" />
@@ -291,7 +332,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'att_attendance_v1';
+    const STORAGE_KEY = 'att_attendance_v2';
     const HOLIDAYS = [
       { date: '2026-12-25', name: 'Christmas Day' },
       { date: '2027-01-01', name: 'New Year Day' },
@@ -303,12 +344,25 @@
 
     function defaultState() {
       return {
-        settings: { empName: 'Zay Yar Lin', graceMinutes: 15 },
+        settings: { empName: 'Zay Yar Lin', role: 'Employee', graceMinutes: 15 },
         logs: [
           { date: '2026-12-16', inTime: '08:54', outTime: '17:38', status: 'On Time', lateMin: 0, otMin: 8 },
-          { date: '2026-12-17', inTime: '09:22', outTime: '17:32', status: 'Late', lateMin: 22, otMin: 2 }
+          { date: '2026-12-17', inTime: '10:25', outTime: '17:32', status: 'Late', lateMin: 85, otMin: 2 }
         ],
-        leaves: []
+        leaves: [
+          {
+            id: 1001,
+            employee: 'Zay Yar Lin',
+            type: 'Casual Leave',
+            date: '2026-12-21',
+            reason: 'Family matter',
+            status: 'Pending',
+            approver: '',
+            approverRole: '',
+            decisionAt: '',
+            comment: ''
+          }
+        ]
       };
     }
 
@@ -337,6 +391,16 @@
 
     function fmtTime(d) {
       return d.toTimeString().slice(0, 5);
+    }
+
+    function formatDuration(totalMins) {
+      const mins = Math.max(0, Math.round(totalMins || 0));
+      if (mins === 0) return '0m';
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h > 0 && m > 0) return `${h}h ${m}m`;
+      if (h > 0) return `${h}h`;
+      return `${m}m`;
     }
 
     function approxMyanmarDate(d) {
@@ -386,7 +450,7 @@
       }
       saveState(state);
       render();
-      showToast(`Checked IN at ${tStr} (${status})`);
+      showToast(`Checked IN at ${tStr} (${lateMin > 0 ? 'Late ' + formatDuration(lateMin) : 'On Time'})`);
     }
 
     function checkOut() {
@@ -416,25 +480,67 @@
       const date = document.getElementById('leaveDate').value;
       const reason = document.getElementById('leaveReason').value.trim();
       if (!date) { showToast('Please choose a leave date'); return; }
-      state.leaves.unshift({ id: Date.now(), type, date, reason: reason || 'Personal', status: 'Pending' });
+      state.leaves.unshift({
+        id: Date.now(),
+        employee: state.settings.empName || 'Employee',
+        type,
+        date,
+        reason: reason || 'Personal',
+        status: 'Pending',
+        approver: '',
+        approverRole: '',
+        decisionAt: '',
+        comment: ''
+      });
       saveState(state);
       document.getElementById('leaveReason').value = '';
       render();
-      showToast('Leave request saved');
+      showToast('Leave submitted (Pending approval)');
+    }
+
+    function decideLeave(id, decision) {
+      const state = loadState();
+      const role = state.settings.role || 'Employee';
+      if (role !== 'Admin' && role !== 'Line Manager') {
+        showToast('Switch role to Admin or Line Manager in Profile');
+        return;
+      }
+      const item = state.leaves.find(l => l.id === id);
+      if (!item) return;
+      const commentEl = document.getElementById(`comment-${id}`);
+      const comment = commentEl ? commentEl.value.trim() : '';
+      const d = nowMMT();
+      item.status = decision;
+      item.approver = state.settings.empName || role;
+      item.approverRole = role;
+      item.decisionAt = `${fmtDate(d)} ${fmtTime(d)}`;
+      item.comment = comment;
+      saveState(state);
+      render();
+      showToast(`Leave ${decision} by ${role}`);
     }
 
     function saveSettings() {
       const state = loadState();
+      state.settings.role = document.getElementById('userRole').value;
       state.settings.empName = document.getElementById('empName').value.trim() || 'Employee';
       state.settings.graceMinutes = parseInt(document.getElementById('graceMinutes').value || '15', 10);
       saveState(state);
-      showToast('Settings saved');
+      render();
+      showToast(`Saved (${state.settings.role})`);
     }
 
     function exportCSV() {
       const state = loadState();
-      const rows = [['Date','Check In','Check Out','Status','Late (min)','OT (min)']];
-      state.logs.forEach(l => rows.push([l.date, l.inTime, l.outTime, l.status, l.lateMin || 0, l.otMin || 0]));
+      const rows = [['Date','Check In','Check Out','Status','Late Duration','OT Duration']];
+      state.logs.forEach(l => rows.push([
+        l.date,
+        l.inTime,
+        l.outTime,
+        l.status,
+        formatDuration(l.lateMin || 0),
+        formatDuration(l.otMin || 0)
+      ]));
       const csv = rows.map(r => r.join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -460,12 +566,25 @@
 
     function render() {
       const state = loadState();
+      const role = state.settings.role || 'Employee';
+      const isApprover = role === 'Admin' || role === 'Line Manager';
+      document.getElementById('headerRole').textContent = role;
+
       const today = fmtDate(nowMMT());
       const tLog = state.logs.find(x => x.date === today);
 
       document.getElementById('inTime').textContent = tLog && tLog.inTime ? tLog.inTime : '--:--';
       document.getElementById('outTime').textContent = tLog && tLog.outTime ? tLog.outTime : '--:--';
-      document.getElementById('lateMins').textContent = tLog ? (tLog.lateMin > 0 ? `${tLog.lateMin}m L` : `${tLog.otMin || 0}m OT`) : '0m';
+      if (tLog && tLog.lateMin > 0) {
+        document.getElementById('lateMins').textContent = formatDuration(tLog.lateMin);
+        document.getElementById('lateLbl').textContent = 'Late Time';
+      } else if (tLog && tLog.otMin > 0) {
+        document.getElementById('lateMins').textContent = formatDuration(tLog.otMin);
+        document.getElementById('lateLbl').textContent = 'Overtime';
+      } else {
+        document.getElementById('lateMins').textContent = '0m';
+        document.getElementById('lateLbl').textContent = 'Late / OT';
+      }
 
       const pill = document.getElementById('todayStatus');
       pill.textContent = tLog ? tLog.status : 'Not Checked In';
@@ -473,29 +592,50 @@
 
       document.getElementById('statPresent').textContent = state.logs.length;
       document.getElementById('statLate').textContent = state.logs.filter(x => x.lateMin > 0).length;
-      document.getElementById('statLeave').textContent = state.leaves.length;
+      document.getElementById('statPendingLeave').textContent = state.leaves.filter(x => x.status === 'Pending').length;
 
       document.getElementById('holidayList').innerHTML = HOLIDAYS.map(h =>
-        `<div class="list-item"><span>${h.name}</span><span class="muted">${h.date}</span></div>`
+        `<div class="list-item"><div class="list-item-row"><span>${h.name}</span><span class="muted">${h.date}</span></div></div>`
       ).join('');
 
-      document.getElementById('historyList').innerHTML = state.logs.map(l =>
-        `<div class="list-item">
-          <div>
-            <strong>${l.date}</strong>
-            <div class="muted">In: ${l.inTime || '--:--'} &bull; Out: ${l.outTime || '--:--'}</div>
+      document.getElementById('historyList').innerHTML = state.logs.map(l => {
+        const extra = l.lateMin > 0 ? ` &bull; Late: <strong>${formatDuration(l.lateMin)}</strong>` : (l.otMin > 0 ? ` &bull; OT: ${formatDuration(l.otMin)}` : '');
+        return `<div class="list-item">
+          <div class="list-item-row">
+            <div>
+              <strong>${l.date}</strong>
+              <div class="muted">In: ${l.inTime || '--:--'} &bull; Out: ${l.outTime || '--:--'}${extra}</div>
+            </div>
+            <span class="status-pill ${l.status === 'Late' ? 'pill-late' : (l.status === 'Early Out' ? 'pill-early' : 'pill-ok')}">${l.status}</span>
           </div>
-          <span class="status-pill ${l.status === 'Late' ? 'pill-late' : (l.status === 'Early Out' ? 'pill-early' : 'pill-ok')}">${l.status}</span>
-        </div>`
-      ).join('');
+        </div>`;
+      }).join('');
 
-      document.getElementById('leaveList').innerHTML = state.leaves.length ? state.leaves.map(l =>
-        `<div class="list-item">
-          <div><strong>${l.type}</strong><div class="muted">${l.date} &bull; ${l.reason}</div></div>
-          <span class="status-pill pill-leave">${l.status}</span>
-        </div>`
-      ).join('') : '<div class="muted">No leave requests yet.</div>';
+      document.getElementById('leaveCountLbl').textContent = `${state.leaves.length} request${state.leaves.length === 1 ? '' : 's'}`;
+      document.getElementById('leaveList').innerHTML = state.leaves.length ? state.leaves.map(l => {
+        const pillCls = l.status === 'Approved' ? 'pill-approved' : (l.status === 'Rejected' ? 'pill-rejected' : 'pill-pending');
+        const decisionMeta = l.status !== 'Pending'
+          ? `<div class="meta-note">${l.status} by ${l.approver} (${l.approverRole}) on ${l.decisionAt}${l.comment ? ' — "' + l.comment + '"' : ''}</div>`
+          : (isApprover
+              ? `<div class="approval-actions">
+                  <input type="text" id="comment-${l.id}" placeholder="Optional manager comment..." />
+                  <button class="btn-approve" onclick="decideLeave(${l.id}, 'Approved')">Approve</button>
+                  <button class="btn-reject" onclick="decideLeave(${l.id}, 'Rejected')">Reject</button>
+                </div>`
+              : `<div class="meta-note">Awaiting Admin or Line Manager approval</div>`);
+        return `<div class="list-item">
+          <div class="list-item-row">
+            <div>
+              <strong>${l.type}</strong> <span class="muted">(${l.employee || 'Employee'})</span>
+              <div class="muted">${l.date} &bull; ${l.reason}</div>
+            </div>
+            <span class="status-pill ${pillCls}">${l.status}</span>
+          </div>
+          ${decisionMeta}
+        </div>`;
+      }).join('') : '<div class="muted">No leave requests yet.</div>';
 
+      document.getElementById('userRole').value = role;
       document.getElementById('empName').value = state.settings.empName || '';
       document.getElementById('graceMinutes').value = state.settings.graceMinutes ?? 15;
     }
