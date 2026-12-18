@@ -1,124 +1,511 @@
 <!DOCTYPE html>
-<html lang="my">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Enterprise DC/DR Network Architecture | Multi-Homed BGP & Palo Alto Lab</title>
-    <style>
-        :root {
-            --bg-color: #0f172a;
-            --card-bg: #1e293b;
-            --accent-color: #38bdf8;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --border-color: #334155;
-        }
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            margin: 0;
-            padding: 0;
-            line-height: 1.6;
-        }
-        header {
-            background: linear-gradient(135deg, #1e293b, #0f172a);
-            padding: 3rem 1rem;
-            text-align: center;
-            border-bottom: 1px solid var(--border-color);
-        }
-        header h1 {
-            color: var(--accent-color);
-            margin-bottom: 0.5rem;
-            font-size: 2.2rem;
-        }
-        header p {
-            color: var(--text-muted);
-            font-size: 1.1rem;
-        }
-        .container {
-            max-width: 1000px;
-            margin: 2rem auto;
-            padding: 0 1rem;
-        }
-        .card {
-            background-color: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 2rem;
-            margin-bottom: 2rem;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-        }
-        .card h2 {
-            color: var(--accent-color);
-            border-bottom: 2px solid var(--border-color);
-            padding-bottom: 0.5rem;
-            margin-top: 0;
-        }
-        ul {
-            padding-left: 1.5rem;
-        }
-        li {
-            margin-bottom: 0.75rem;
-        }
-        .highlight {
-            color: var(--accent-color);
-            font-weight: 600;
-        }
-        .footer {
-            text-align: center;
-            padding: 2rem;
-            color: var(--text-muted);
-            border-top: 1px solid var(--border-color);
-            font-size: 0.9rem;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#00304E" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>ATT Office Attendance</title>
+  <style>
+    :root {
+      --navy: #00304E;
+      --navy-dark: #002035;
+      --navy-light: #0A4A73;
+      --accent: #00A8E8;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #64748B;
+      --green: #16A34A;
+      --amber: #D97706;
+      --red: #DC2626;
+      --border: #E2E8F0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
+    header {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+      color: #fff;
+      padding: 16px 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .brand-row { display: flex; align-items: center; gap: 12px; }
+    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand-sub { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+    .clock-box {
+      margin-top: 14px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .clock-time { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .clock-date { font-size: 12px; opacity: 0.9; text-align: right; }
+    .mm-date { font-size: 11px; color: #BAE6FD; margin-top: 2px; }
+    main { padding: 14px; max-width: 540px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 4px rgba(15,23,42,0.06);
+      border: 1px solid var(--border);
+    }
+    .card h2 { font-size: 14px; color: var(--navy); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 13px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-in { background: var(--green); color: #fff; }
+    .btn-out { background: var(--navy); color: #fff; }
+    .btn-secondary { background: #E2E8F0; color: var(--text); font-size: 13px; padding: 9px 12px; }
+    .btn-danger { background: var(--red); color: #fff; font-size: 12px; padding: 6px 10px; }
+    .status-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .pill-ok { background: #DCFCE7; color: #166534; }
+    .pill-late { background: #FEF3C7; color: #92400E; }
+    .pill-leave { background: #DBEAFE; color: #1E40AF; }
+    .pill-early { background: #FEE2E2; color: #991B1B; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .stat-box { background: var(--bg); padding: 10px 6px; border-radius: 10px; }
+    .stat-num { font-size: 18px; font-weight: 700; color: var(--navy); }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .list-item {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .muted { color: var(--muted); font-size: 12px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      height: 64px;
+      z-index: 30;
+    }
+    .nav-btn {
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      border-radius: 0;
+      padding: 4px;
+    }
+    .nav-btn.active { color: var(--navy); font-weight: 700; }
+    .toast {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--navy-dark);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 40;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
 </head>
 <body>
-
-    <header>
-        <h1>Enterprise DC/DR Network Architecture Lab</h1>
-        <p>Multi-Homed BGP IP Transit, ECMP Routing, & Palo Alto Virtual Router Segmentation</p>
-    </header>
-
-    <div class="container">
-        <!-- Architecture Overview -->
-        <div class="card">
-<h2>1. Architecture Overview & Topology</h2>
-            <p>ဤ Lab ဒီဇိုင်းသည် Data Center (DC) နှင့် Disaster Recovery (DR) အကြား မြင့်မားသော High Availability (HA) နှင့် Traffic Redundancy ကို ဖန်တັ້ງပေးထားခြင်း ဖြစ်ပါသည်။ ISP ၂ ခုနှင့် eBGP Peering ချိတ်ဆက်ထားပြီး DC ကို Active အဖြစ်လည်းကောင်း၊ DR ကို Standby အဖြစ်လည်းကောင်း ပုံစံထုတ်ထားပါသည်။</p>
-            <ul>
-                <img src="topology.png" alt="Enterprise DC/DR Network Topology" style="width:100%; max-width:900px; height:auto; margin-top:1.5rem; border-radius:6px; border:1px solid #334155; display:block; margin-left:auto; margin-right:auto;">
-                <li><strong>DC Active Role:</strong> IGW1 နှင့် IGW2 တို့မှတစ်ဆင့် BGP IP Transit ကို Active အနေဖြင့် တာဝန်ယူပေးသည်။</li>
-                <li><strong>ECMP & Round Robin:</strong> DC Palo Alto တွင် ECMP (Equal-Cost Multi-Path) ကို အသုံးပြု၍ ISP နှစ်ခုကြား Traffic များကို Load Balance / Round Robin ပြုလုပ်ပေးသည်။</li>
-                <li><strong>DR Standby & Virtual Router Segmentation:</strong> DC တစ်ခုလုံး Down သ မှသာ DR PA မှ Public IP များကို Active ဖြစ်စေပြီး Internet Services များကို ဆက်လက် တာဝန်ယူသည်။ ထို့ပြင် DR PA တွင် Virtual Router နှစ်ခုခွဲ၍ IP Transit နှင့် DIA Traffic များကို သီးသန့် ခွဲထုတ်ပေးထားသည်။</li>
-            </ul>
-        </div>
-
-        <!-- High Availability & Failover Mechanism -->
-        <div class="card">
-<h2>2. Failover & Traffic Path Mechanisms</h2>
-            <ul>
-                <li><strong>IGW1 & IGW2 Link Failover:</strong> DC တွင် IGW1 ၏ IP Transit Link ကျသွားပါက IGW2 မှ သတ်မှတ်ထားသော Public Prefixes များကို ဆက်လက် ထိန်းသိမ်း တာဝန်ယူပေးသည်။ ထို့အတူ IGW2 ကျလျှင်လည်း IGW1 က ပြန်လည် တာဝန်ယူသည်။</li>
-                <li><strong>DC-to-DR Failover:</strong> DC တစ်ခုလုံး (Totally Down) ဖြစ်သွားမှသာ DR PA တွင် BGP နှင့် Routing များ အလုပ်စလုပ်ပြီး DR site မှတစ်ဆင့် Internet Services များကို အဆက်မပြတ် ဆက်လက် လုပ်ဆောင်နိုင်မည် ဖြစ်သည်။</li>
-                <li><strong>Virtual Router Isolation (DR):</strong> DR PA တွင် Virtual Router များကို ခွဲခြားထားခြင်းဖြင့် IP Transit လင့်ခ်နှင့် DIA လင့်ခ်ကြား Traffic များ မရောထွေးဘဲ Policy အတိုင်း တိကျစွာ ထွက်ရှိစေရန် စီမံထားသည်။</li>
-            </ul>
-        </div>
-
-        <!-- Technologies Used -->
-        <div class="card">
-<h2>3. Key Technologies & Features</h2>
-            <ul>
-                <li><span class="highlight">BGP Routing & eBGP Peering:</span> ISP1 နှင့် ISP2 တို့နှင့် ASN ချိတ်ဆက်ခြင်း။</li>
-                <li><span class="highlight">AS-Path Prepending & Local Preference:</span> Path Selection နှင့် Active/Standby Traffic Engineering ပြုလုပ်ခြင်း။</li>
-                <li><span class="highlight">Palo Alto Networks Next-Gen Firewall:</span> PBF (Policy-Based Forwarding), NAT (Dynamic IP and Port), နှင့် Security Policies တည်ဆောက်ခြင်း။</li>
-                <li><span class="highlight">Virtual Router Segmentation:</span> Default VR နှင့် VR-IP-Transit အဖြစ် VR များ ခွဲခြားခြင်း။</li>
-            </ul>
-        </div>
+  <header>
+    <div class="brand-row">
+      <svg width="42" height="42" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <rect width="120" height="120" rx="22" fill="#00304E"/>
+        <path d="M84 34 A40 40 0 1 0 84 86" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+        <path d="M77 40 A32 32 0 1 0 77 80" fill="none" stroke="#00A8E8" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M46 72 L56 46 L66 72 L60 68 L56 66 L52 68 Z" fill="#FFFFFF"/>
+        <text x="68" y="70" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="900" font-size="24">TT</text>
+      </svg>
+      <div>
+        <div class="brand-title">Applied Technology &amp; Trust</div>
+        <div class="brand-sub">Office Attendance &bull; Mon–Fri 9:00 AM – 5:30 PM</div>
+      </div>
     </div>
-
-    <div class="footer">
-        <p>&copy; 2026 Enterprise Network Architecture Lab. Designed for Knowledge Sharing.</p>
+    <div class="clock-box">
+      <div>
+        <div class="clock-time" id="mmtClock">--:--:--</div>
+        <div class="muted" style="color:#CBD5E1;font-size:11px;">Myanmar Standard Time (UTC+6:30)</div>
+      </div>
+      <div class="clock-date">
+        <div id="gregDate">---</div>
+        <div class="mm-date" id="myanmarDate">မြန်မာသက္ကရာဇ်</div>
+      </div>
     </div>
+  </header>
 
+  <main>
+    <!-- HOME TAB -->
+    <section id="tab-home" class="tab-page active">
+      <div class="card">
+        <h2>
+          <span>Today's Attendance</span>
+          <span class="status-pill pill-ok" id="todayStatus">Not Checked In</span>
+        </h2>
+        <div class="stats-grid" style="margin-bottom:14px;">
+          <div class="stat-box">
+            <div class="stat-num" id="inTime">--:--</div>
+            <div class="stat-lbl">Check In</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="outTime">--:--</div>
+            <div class="stat-lbl">Check Out</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="lateMins">0m</div>
+            <div class="stat-lbl">Late / OT</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-in" onclick="checkIn()">Office IN</button>
+          <button class="btn-out" onclick="checkOut()">Office OUT</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>This Month Summary</h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-num" id="statPresent">0</div>
+            <div class="stat-lbl">Present Days</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="statLate">0</div>
+            <div class="stat-lbl">Late Days</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="statLeave">0</div>
+            <div class="stat-lbl">Leave Days</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Upcoming Myanmar Holidays</h2>
+        <div id="holidayList"></div>
+      </div>
+    </section>
+
+    <!-- HISTORY TAB -->
+    <section id="tab-history" class="tab-page">
+      <div class="card">
+        <h2>
+          <span>Attendance Logs</span>
+          <button class="btn-secondary" onclick="exportCSV()">Export CSV</button>
+        </h2>
+        <div id="historyList"></div>
+      </div>
+    </section>
+
+    <!-- LEAVE TAB -->
+    <section id="tab-leave" class="tab-page">
+      <div class="card">
+        <h2>Request Leave</h2>
+        <select id="leaveType">
+          <option value="Casual Leave">Casual Leave</option>
+          <option value="Medical Leave">Medical Leave</option>
+          <option value="Annual Leave">Annual Leave</option>
+          <option value="Emergency Leave">Emergency Leave</option>
+        </select>
+        <input type="date" id="leaveDate" />
+        <textarea id="leaveReason" rows="2" placeholder="Reason for leave..."></textarea>
+        <button class="btn-out" style="width:100%;" onclick="submitLeave()">Submit Leave Request</button>
+      </div>
+      <div class="card">
+        <h2>Leave Requests</h2>
+        <div id="leaveList"></div>
+      </div>
+    </section>
+
+    <!-- PROFILE TAB -->
+    <section id="tab-profile" class="tab-page">
+      <div class="card">
+        <h2>Employee &amp; Office Settings</h2>
+        <label class="muted">Employee Name</label>
+        <input type="text" id="empName" placeholder="e.g. Zay Yar Lin" />
+        <label class="muted">Office Grace Period (Minutes after 9:00 AM)</label>
+        <input type="number" id="graceMinutes" value="15" min="0" max="60" />
+        <button class="btn-out" style="width:100%;" onclick="saveSettings()">Save Settings</button>
+      </div>
+      <div class="card">
+        <h2>Data Management</h2>
+        <button class="btn-secondary" style="width:100%;margin-bottom:8px;" onclick="exportCSV()">Download Attendance CSV</button>
+        <button class="btn-danger" style="width:100%;padding:10px;" onclick="resetData()">Reset Demo Data</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('home', this)"><span>🏠</span>Home</button>
+    <button class="nav-btn" onclick="switchTab('history', this)"><span>🕒</span>History</button>
+    <button class="nav-btn" onclick="switchTab('leave', this)"><span>📝</span>Leave</button>
+    <button class="nav-btn" onclick="switchTab('profile', this)"><span>⚙️</span>Profile</button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'att_attendance_v1';
+    const HOLIDAYS = [
+      { date: '2026-12-25', name: 'Christmas Day' },
+      { date: '2027-01-01', name: 'New Year Day' },
+      { date: '2027-01-04', name: 'Independence Day (လွတ်လပ်ရေးနေ့)' },
+      { date: '2027-02-12', name: 'Union Day (ပြည်ထောင်စုနေ့)' },
+      { date: '2027-03-02', name: 'Peasants Day (တောင်သူလယ်သမားနေ့)' },
+      { date: '2027-03-27', name: 'Armed Forces Day (တပ်မတော်နေ့)' }
+    ];
+
+    function defaultState() {
+      return {
+        settings: { empName: 'Zay Yar Lin', graceMinutes: 15 },
+        logs: [
+          { date: '2026-12-16', inTime: '08:54', outTime: '17:38', status: 'On Time', lateMin: 0, otMin: 8 },
+          { date: '2026-12-17', inTime: '09:22', outTime: '17:32', status: 'Late', lateMin: 22, otMin: 2 }
+        ],
+        leaves: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : defaultState();
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveState(state) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function nowMMT() {
+      const now = new Date();
+      const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+      return new Date(utc + 6.5 * 3600000);
+    }
+
+    function fmtDate(d) {
+      return d.toISOString().slice(0, 10);
+    }
+
+    function fmtTime(d) {
+      return d.toTimeString().slice(0, 5);
+    }
+
+    function approxMyanmarDate(d) {
+      const mmMonths = ['တန်ခူး','ကဆုန်','နယုန်','ဝါဆို','ဝါခေါင်','တော်သလင်း','သီတင်းကျွတ်','တန်ဆောင်မုန်း','နတ်တော်','ပြာသို','တပို့တွဲ','တပေါင်း'];
+      const myYear = d.getFullYear() - 638;
+      const idx = (d.getMonth() + 8) % 12;
+      return `မြန်မာသက္ကရာဇ် ${myYear} ခု၊ ${mmMonths[idx]}လ`;
+    }
+
+    function updateClock() {
+      const d = nowMMT();
+      document.getElementById('mmtClock').textContent = d.toTimeString().slice(0, 8);
+      document.getElementById('gregDate').textContent = d.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+      document.getElementById('myanmarDate').textContent = approxMyanmarDate(d);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function checkIn() {
+      const state = loadState();
+      const d = nowMMT();
+      const today = fmtDate(d);
+      const tStr = fmtTime(d);
+      const minsNow = d.getHours() * 60 + d.getMinutes();
+      const startMins = 9 * 60;
+      const grace = parseInt(state.settings.graceMinutes || 15, 10);
+      let lateMin = minsNow > startMins + grace ? minsNow - startMins : 0;
+      let status = lateMin > 0 ? 'Late' : 'On Time';
+
+      let log = state.logs.find(x => x.date === today);
+      if (log && log.inTime) {
+        showToast('Already checked in today!');
+        return;
+      }
+      if (!log) {
+        log = { date: today, inTime: tStr, outTime: '', status, lateMin, otMin: 0 };
+        state.logs.unshift(log);
+      } else {
+        log.inTime = tStr;
+        log.status = status;
+        log.lateMin = lateMin;
+      }
+      saveState(state);
+      render();
+      showToast(`Checked IN at ${tStr} (${status})`);
+    }
+
+    function checkOut() {
+      const state = loadState();
+      const d = nowMMT();
+      const today = fmtDate(d);
+      const tStr = fmtTime(d);
+      const minsNow = d.getHours() * 60 + d.getMinutes();
+      const endMins = 17 * 60 + 30;
+      let log = state.logs.find(x => x.date === today);
+      if (!log) {
+        log = { date: today, inTime: '', outTime: tStr, status: 'Out Only', lateMin: 0, otMin: Math.max(0, minsNow - endMins) };
+        state.logs.unshift(log);
+      } else {
+        log.outTime = tStr;
+        log.otMin = Math.max(0, minsNow - endMins);
+        if (minsNow < endMins) log.status = 'Early Out';
+      }
+      saveState(state);
+      render();
+      showToast(`Checked OUT at ${tStr}`);
+    }
+
+    function submitLeave() {
+      const state = loadState();
+      const type = document.getElementById('leaveType').value;
+      const date = document.getElementById('leaveDate').value;
+      const reason = document.getElementById('leaveReason').value.trim();
+      if (!date) { showToast('Please choose a leave date'); return; }
+      state.leaves.unshift({ id: Date.now(), type, date, reason: reason || 'Personal', status: 'Pending' });
+      saveState(state);
+      document.getElementById('leaveReason').value = '';
+      render();
+      showToast('Leave request saved');
+    }
+
+    function saveSettings() {
+      const state = loadState();
+      state.settings.empName = document.getElementById('empName').value.trim() || 'Employee';
+      state.settings.graceMinutes = parseInt(document.getElementById('graceMinutes').value || '15', 10);
+      saveState(state);
+      showToast('Settings saved');
+    }
+
+    function exportCSV() {
+      const state = loadState();
+      const rows = [['Date','Check In','Check Out','Status','Late (min)','OT (min)']];
+      state.logs.forEach(l => rows.push([l.date, l.inTime, l.outTime, l.status, l.lateMin || 0, l.otMin || 0]));
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ATT_Attendance_${fmtDate(nowMMT())}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetData() {
+      localStorage.removeItem(STORAGE_KEY);
+      render();
+      showToast('Demo data reset');
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function render() {
+      const state = loadState();
+      const today = fmtDate(nowMMT());
+      const tLog = state.logs.find(x => x.date === today);
+
+      document.getElementById('inTime').textContent = tLog && tLog.inTime ? tLog.inTime : '--:--';
+      document.getElementById('outTime').textContent = tLog && tLog.outTime ? tLog.outTime : '--:--';
+      document.getElementById('lateMins').textContent = tLog ? (tLog.lateMin > 0 ? `${tLog.lateMin}m L` : `${tLog.otMin || 0}m OT`) : '0m';
+
+      const pill = document.getElementById('todayStatus');
+      pill.textContent = tLog ? tLog.status : 'Not Checked In';
+      pill.className = 'status-pill ' + (tLog ? (tLog.status === 'Late' ? 'pill-late' : (tLog.status === 'Early Out' ? 'pill-early' : 'pill-ok')) : 'pill-ok');
+
+      document.getElementById('statPresent').textContent = state.logs.length;
+      document.getElementById('statLate').textContent = state.logs.filter(x => x.lateMin > 0).length;
+      document.getElementById('statLeave').textContent = state.leaves.length;
+
+      document.getElementById('holidayList').innerHTML = HOLIDAYS.map(h =>
+        `<div class="list-item"><span>${h.name}</span><span class="muted">${h.date}</span></div>`
+      ).join('');
+
+      document.getElementById('historyList').innerHTML = state.logs.map(l =>
+        `<div class="list-item">
+          <div>
+            <strong>${l.date}</strong>
+            <div class="muted">In: ${l.inTime || '--:--'} &bull; Out: ${l.outTime || '--:--'}</div>
+          </div>
+          <span class="status-pill ${l.status === 'Late' ? 'pill-late' : (l.status === 'Early Out' ? 'pill-early' : 'pill-ok')}">${l.status}</span>
+        </div>`
+      ).join('');
+
+      document.getElementById('leaveList').innerHTML = state.leaves.length ? state.leaves.map(l =>
+        `<div class="list-item">
+          <div><strong>${l.type}</strong><div class="muted">${l.date} &bull; ${l.reason}</div></div>
+          <span class="status-pill pill-leave">${l.status}</span>
+        </div>`
+      ).join('') : '<div class="muted">No leave requests yet.</div>';
+
+      document.getElementById('empName').value = state.settings.empName || '';
+      document.getElementById('graceMinutes').value = state.settings.graceMinutes ?? 15;
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+    render();
+  </script>
 </body>
 </html>
