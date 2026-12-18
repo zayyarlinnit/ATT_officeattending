@@ -1,0 +1,10 @@
+{
+  "name": "ATT Office Attendance",
+  "short_name": "ATT Attend",
+  "description": "Office attendance app for Applied Technology & Trust (ATT) with Myanmar Standard Time and Calendar.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#00304E",
+  "theme_color": "#00304E",
+  "orientation": "portrait"
+}
