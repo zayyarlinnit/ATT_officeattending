@@ -1,7 +1,7 @@
 {
   "name": "ATT Office Attendance",
   "short_name": "ATT Attend",
-  "description": "Office attendance app for Applied Technology & Trust (ATT) with self-registration, role mapping, Myanmar Standard Time, Calendar, and Leave Approval.",
+  "description": "Office attendance app for Applied Technology & Trust (ATT) with role mapping, password reset, user deletion, Myanmar Standard Time, Calendar, and Leave Approval.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#00304E",

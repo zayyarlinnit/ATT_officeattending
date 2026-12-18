@@ -80,17 +80,6 @@
     }
     .login-err { background: #FEE2E2; color: #991B1B; }
     .login-ok { background: #DCFCE7; color: #166534; }
-    .demo-creds {
-      margin-top: 14px;
-      background: #F8FAFC;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.55;
-    }
-    .demo-creds strong { color: var(--navy); }
     .app-shell { display: none; }
     .app-shell.active { display: block; }
 
@@ -103,19 +92,36 @@
       z-index: 20;
       box-shadow: 0 2px 10px rgba(0,0,0,0.15);
     }
-    .brand-row { display: flex; align-items: center; gap: 12px; }
-    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand-row { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
     .brand-sub { font-size: 11px; opacity: 0.85; margin-top: 2px; }
-    .role-badge {
+    .header-actions {
       margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .role-badge {
       background: rgba(255,255,255,0.18);
       color: #fff;
-      padding: 4px 10px;
+      padding: 4px 9px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
       white-space: nowrap;
     }
+    .header-logout-btn {
+      background: rgba(220, 38, 38, 0.9);
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    .header-logout-btn:hover { background: #B91C1C; }
     .clock-box {
       margin-top: 14px;
       background: rgba(255,255,255,0.12);
@@ -154,7 +160,11 @@
     .btn-approve { background: var(--green); color: #fff; font-size: 12px; padding: 7px 12px; border-radius: 8px; }
     .btn-reject { background: var(--red); color: #fff; font-size: 12px; padding: 7px 12px; border-radius: 8px; }
     .btn-secondary { background: #E2E8F0; color: var(--text); font-size: 13px; padding: 9px 12px; }
-    .btn-danger { background: var(--red); color: #fff; font-size: 12px; padding: 6px 10px; }
+    .btn-danger { background: var(--red); color: #fff; font-size: 12px; padding: 6px 10px; border-radius: 8px; }
+    .btn-rst-sm { background: #E0F2FE; color: #0369A1; font-size: 11px; padding: 5px 8px; border-radius: 6px; font-weight: 600; }
+    .btn-rst-sm:hover { background: #BAE6FD; }
+    .btn-del-sm { background: #FEE2E2; color: #991B1B; font-size: 11px; padding: 5px 9px; border-radius: 6px; font-weight: 600; }
+    .btn-del-sm:hover { background: #FECACA; }
     .status-pill {
       display: inline-block;
       padding: 3px 9px;
@@ -184,6 +194,13 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+    }
+    .user-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
     .list-item:last-child { border-bottom: none; }
     .approval-actions {
@@ -310,13 +327,6 @@
         </select>
         <button class="btn-in" style="width:100%;" onclick="handleRegister()">Create Account &amp; Sign In</button>
       </div>
-
-      <div class="demo-creds">
-        <strong>Default Portal Accounts:</strong><br/>
-        &bull; <strong>Admin:</strong> <code>admin</code> / <code>admin123</code><br/>
-        &bull; <strong>Line Manager:</strong> <code>manager</code> / <code>manager123</code><br/>
-        &bull; <strong>Staff:</strong> <code>staff</code> / <code>staff123</code>
-      </div>
     </div>
   </div>
 
@@ -324,7 +334,7 @@
   <div id="appShell" class="app-shell">
     <header>
       <div class="brand-row">
-        <svg width="42" height="42" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <svg width="40" height="40" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
           <rect width="120" height="120" rx="22" fill="#00304E"/>
           <path d="M84 34 A40 40 0 1 0 84 86" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
           <path d="M77 40 A32 32 0 1 0 77 80" fill="none" stroke="#00A8E8" stroke-width="2.5" stroke-linecap="round"/>
@@ -335,7 +345,10 @@
           <div class="brand-title">Applied Technology &amp; Trust</div>
           <div class="brand-sub" id="headerUserSub">Office Attendance &bull; Mon–Fri 9:00 AM – 5:30 PM</div>
         </div>
-        <div class="role-badge" id="headerRole">Staff</div>
+        <div class="header-actions">
+          <span class="role-badge" id="headerRole">Staff</span>
+          <button class="header-logout-btn" onclick="handleLogout()">Logout</button>
+        </div>
       </div>
       <div class="clock-box">
         <div>
@@ -475,7 +488,7 @@
 
         <div class="card" id="adminUsersCard" style="display:none;">
           <h2>Role &amp; Account Management (Admin Only)</h2>
-          <div class="muted" style="margin-bottom:8px;">Change any staff member's mapped position permission below, or add a new account.</div>
+          <div class="muted" style="margin-bottom:8px;">Edit role permissions, reset passwords, or delete resigned/exited users.</div>
           <div id="userList" style="margin-bottom:14px;"></div>
           <h2 style="margin-top:10px;">Add New Account</h2>
           <input type="text" id="newDisplayName" placeholder="Full Name (e.g. Su Su)" />
@@ -508,8 +521,8 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'att_attendance_v4';
-    const SESSION_KEY = 'att_session_v4';
+    const STORAGE_KEY = 'att_attendance_v6';
+    const SESSION_KEY = 'att_session_v6';
     const HOLIDAYS = [
       { date: '2026-12-25', name: 'Christmas Day' },
       { date: '2027-01-01', name: 'New Year Day' },
@@ -644,6 +657,7 @@
       document.getElementById('appShell').classList.remove('active');
       document.getElementById('loginScreen').style.display = 'flex';
       switchAuthTab('login');
+      showToast('Signed out');
     }
 
     function bootApp() {
@@ -653,14 +667,15 @@
         document.getElementById('loginScreen').style.display = 'flex';
         return;
       }
-      // Always sync latest role from state in case Admin updated it
       const state = loadState();
       const fresh = state.users.find(u => u.username.toLowerCase() === session.username.toLowerCase());
-      if (fresh) {
-        session.role = fresh.role;
-        session.name = fresh.name;
-        setSession(session);
+      if (!fresh) {
+        handleLogout();
+        return;
       }
+      session.role = fresh.role;
+      session.name = fresh.name;
+      setSession(session);
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('appShell').classList.add('active');
       render();
@@ -869,6 +884,49 @@
       showToast(`Updated ${user.name} → ${newRole}`);
     }
 
+    function resetUserPassword(username) {
+      const session = getSession();
+      if (!session || session.role !== 'Admin') {
+        showToast('Admin permission required');
+        return;
+      }
+      const state = loadState();
+      const user = state.users.find(u => u.username.toLowerCase() === username.toLowerCase());
+      if (!user) return;
+      const nextPass = prompt(`Enter new password for ${user.name} (${user.username}):`);
+      if (nextPass === null) return;
+      const trimmed = nextPass.trim();
+      if (trimmed.length < 4) {
+        showToast('Password must be at least 4 characters');
+        return;
+      }
+      user.password = trimmed;
+      saveState(state);
+      showToast(`Password reset for ${user.name}`);
+    }
+
+    function deleteUser(username) {
+      const session = getSession();
+      if (!session || session.role !== 'Admin') {
+        showToast('Admin permission required');
+        return;
+      }
+      if (session.username.toLowerCase() === username.toLowerCase()) {
+        showToast('You cannot delete your own active Admin account');
+        return;
+      }
+      const state = loadState();
+      const user = state.users.find(u => u.username.toLowerCase() === username.toLowerCase());
+      if (!user) return;
+      if (!confirm(`Delete account "${user.name}" (${user.username})? This action removes their portal login access.`)) {
+        return;
+      }
+      state.users = state.users.filter(u => u.username.toLowerCase() !== username.toLowerCase());
+      saveState(state);
+      render();
+      showToast(`Deleted user ${user.name}`);
+    }
+
     function exportCSV() {
       const session = getSession();
       const state = loadState();
@@ -1003,18 +1061,23 @@
 
       if (isAdmin) {
         document.getElementById('graceMinutes').value = state.settings.graceMinutes ?? 15;
-        document.getElementById('userList').innerHTML = state.users.map(u =>
-          `<div class="list-item">
+        document.getElementById('userList').innerHTML = state.users.map(u => {
+          const isSelf = u.username.toLowerCase() === session.username.toLowerCase();
+          return `<div class="list-item">
             <div class="list-item-row">
               <div><strong>${u.name}</strong><div class="muted">${u.username}</div></div>
-              <select class="role-select-inline" onchange="updateUserRole('${u.username}', this.value)">
-                <option value="Staff" ${u.role === 'Staff' ? 'selected' : ''}>Staff</option>
-                <option value="Line Manager" ${u.role === 'Line Manager' ? 'selected' : ''}>Line Manager</option>
-                <option value="Admin" ${u.role === 'Admin' ? 'selected' : ''}>Admin</option>
-              </select>
+              <div class="user-controls">
+                <select class="role-select-inline" onchange="updateUserRole('${u.username}', this.value)">
+                  <option value="Staff" ${u.role === 'Staff' ? 'selected' : ''}>Staff</option>
+                  <option value="Line Manager" ${u.role === 'Line Manager' ? 'selected' : ''}>Line Manager</option>
+                  <option value="Admin" ${u.role === 'Admin' ? 'selected' : ''}>Admin</option>
+                </select>
+                <button class="btn-rst-sm" onclick="resetUserPassword('${u.username}')">Reset PW</button>
+                ${isSelf ? '' : `<button class="btn-del-sm" onclick="deleteUser('${u.username}')">Delete</button>`}
+              </div>
             </div>
-          </div>`
-        ).join('');
+          </div>`;
+        }).join('');
       }
     }
 
