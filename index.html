@@ -520,6 +520,24 @@
           <button class="btn-in" style="width:100%;" onclick="createUser()">Create Account</button>
         </div>
 
+        <div class="card" id="cloudSyncCard">
+          <h2>Shared Portal Sync (Multi-Device)</h2>
+          <div class="muted" style="margin-bottom:8px;">
+            Status: <strong id="syncStatusText">Local Only (Not Shared)</strong>
+          </div>
+          <label class="muted">Sync Endpoint URL (HTTPS JSON API / Apps Script / Worker)</label>
+          <input type="text" id="syncEndpointUrl" placeholder="https://your-sync-endpoint/att-portal" />
+          <label class="muted">Sync Room / Company Key</label>
+          <input type="text" id="syncRoomKey" placeholder="e.g. att-yangon-2026" />
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn-secondary" onclick="saveSyncConfig()">Save Sync</button>
+            <button class="btn-in" onclick="syncNow(true)">Sync Now</button>
+          </div>
+          <div class="muted" style="font-size:11px;line-height:1.45;">
+            Without a shared backend URL, registrations stay inside each phone's browser <code>localStorage</code>. Connect an HTTPS GET/POST endpoint (or paste the Apps Script template from <code>README_ANDROID_BUILD.md</code>) so staff registrations appear in Admin's list.
+          </div>
+        </div>
+
         <div class="card">
           <h2>Data Management</h2>
           <button class="btn-secondary" style="width:100%;margin-bottom:8px;" onclick="exportCSV()">Download Attendance CSV</button>
@@ -541,6 +559,145 @@
   <script>
     const STORAGE_KEY = 'att_attendance_v6';
     const SESSION_KEY = 'att_session_v6';
+    const SYNC_CFG_KEY = 'att_sync_cfg_v6';
+
+    function getSyncConfig() {
+      try {
+        const raw = localStorage.getItem(SYNC_CFG_KEY);
+        return raw ? JSON.parse(raw) : { endpoint: '', room: 'att-yangon-2026' };
+      } catch (e) {
+        return { endpoint: '', room: 'att-yangon-2026' };
+      }
+    }
+
+    function setSyncConfig(cfg) {
+      localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(cfg));
+    }
+
+    function mergePortalState(localState, remoteState) {
+      const base = defaultState();
+      const merged = {
+        settings: Object.assign({}, base.settings, (remoteState && remoteState.settings) || {}, (localState && localState.settings) || {}),
+        users: [],
+        logs: [],
+        leaves: []
+      };
+
+      const userMap = new Map();
+      const addUsers = (arr) => {
+        if (!Array.isArray(arr)) return;
+        arr.forEach(u => {
+          if (!u || !u.username) return;
+          const k = normUser(u.username);
+          if (!userMap.has(k)) userMap.set(k, Object.assign({}, u));
+          else userMap.set(k, Object.assign({}, userMap.get(k), u));
+        });
+      };
+      addUsers(remoteState && remoteState.users);
+      addUsers(localState && localState.users);
+      merged.users = Array.from(userMap.values());
+
+      const logMap = new Map();
+      const addLogs = (arr) => {
+        if (!Array.isArray(arr)) return;
+        arr.forEach(l => {
+          if (!l) return;
+          const k = `${l.date || ''}::${normUser(l.user || l.name || '')}`;
+          if (!logMap.has(k)) logMap.set(k, Object.assign({}, l));
+          else logMap.set(k, Object.assign({}, logMap.get(k), l));
+        });
+      };
+      addLogs(remoteState && remoteState.logs);
+      addLogs(localState && localState.logs);
+      merged.logs = Array.from(logMap.values()).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+      const leaveMap = new Map();
+      const addLeaves = (arr) => {
+        if (!Array.isArray(arr)) return;
+        arr.forEach(lv => {
+          if (!lv || lv.id === undefined) return;
+          const k = String(lv.id);
+          if (!leaveMap.has(k)) leaveMap.set(k, Object.assign({}, lv));
+          else leaveMap.set(k, Object.assign({}, leaveMap.get(k), lv));
+        });
+      };
+      addLeaves(remoteState && remoteState.leaves);
+      addLeaves(localState && localState.leaves);
+      merged.leaves = Array.from(leaveMap.values()).sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+
+      return merged;
+    }
+
+    function saveSyncConfig() {
+      const endpoint = String(document.getElementById('syncEndpointUrl').value || '').trim();
+      const room = String(document.getElementById('syncRoomKey').value || '').trim() || 'att-yangon-2026';
+      setSyncConfig({ endpoint, room });
+      renderSyncStatus();
+      showToast(endpoint ? 'Sync endpoint saved' : 'Switched to Local Only mode');
+      if (endpoint) syncNow(true);
+    }
+
+    async function syncNow(showFeedback = false) {
+      const cfg = getSyncConfig();
+      if (!cfg.endpoint) {
+        renderSyncStatus();
+        if (showFeedback) showToast('Enter an HTTPS Sync Endpoint URL first');
+        return;
+      }
+      const statusEl = document.getElementById('syncStatusText');
+      if (statusEl) statusEl.textContent = 'Syncing...';
+      try {
+        const sep = cfg.endpoint.includes('?') ? '&' : '?';
+        const pullUrl = `${cfg.endpoint}${sep}room=${encodeURIComponent(cfg.room)}&_t=${Date.now()}`;
+        const res = await fetch(pullUrl, { method: 'GET', cache: 'no-store' });
+        let remotePayload = null;
+        if (res.ok) {
+          const data = await res.json();
+          remotePayload = data && data.state ? data.state : data;
+        }
+        const localState = loadState();
+        const merged = mergePortalState(localState, remotePayload);
+        saveState(merged);
+
+        await fetch(cfg.endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ room: cfg.room, state: merged, updatedAt: new Date().toISOString() })
+        });
+
+        const session = getSession();
+        if (session) {
+          const fresh = merged.users.find(u => normUser(u.username) === normUser(session.username));
+          if (fresh) {
+            session.role = fresh.role;
+            session.name = fresh.name;
+            setSession(session);
+          }
+        }
+        render();
+        if (document.getElementById('syncStatusText')) {
+          document.getElementById('syncStatusText').textContent = `Synced (${cfg.room})`;
+        }
+        if (showFeedback) showToast('Portal synced across devices');
+      } catch (err) {
+        if (document.getElementById('syncStatusText')) {
+          document.getElementById('syncStatusText').textContent = 'Sync Error (Using Local Cache)';
+        }
+        if (showFeedback) showToast('Could not reach sync endpoint');
+      }
+    }
+
+    function renderSyncStatus() {
+      const cfg = getSyncConfig();
+      const urlInput = document.getElementById('syncEndpointUrl');
+      const roomInput = document.getElementById('syncRoomKey');
+      const statusEl = document.getElementById('syncStatusText');
+      if (urlInput) urlInput.value = cfg.endpoint || '';
+      if (roomInput) roomInput.value = cfg.room || 'att-yangon-2026';
+      if (statusEl) {
+        statusEl.textContent = cfg.endpoint ? `Connected (${cfg.room})` : 'Local Only (Not Shared)';
+      }
+    }
     const HOLIDAYS = [
       { date: '2026-12-25', name: 'Christmas Day' },
       { date: '2027-01-01', name: 'New Year Day' },
@@ -700,6 +857,7 @@
       const newUser = { username, password, name, role };
       state.users.push(newUser);
       saveState(state);
+      syncNow(false);
 
       setSession({ username: newUser.username, name: newUser.name, role: newUser.role });
       document.getElementById('regName').value = '';
@@ -736,6 +894,7 @@
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('appShell').classList.add('active');
       render();
+      syncNow(false);
     }
 
     function nowMMT() {
@@ -1136,6 +1295,7 @@
       document.getElementById('profRole').textContent = session.role;
       document.getElementById('profApproval').textContent = isApprover ? 'Allowed (Approve / Reject)' : 'Not Allowed (Submit Leave Only)';
 
+      renderSyncStatus();
       document.getElementById('adminSettingsCard').style.display = isAdmin ? 'block' : 'none';
       document.getElementById('adminUsersCard').style.display = isAdmin ? 'block' : 'none';
       document.getElementById('resetDemoBtn').style.display = isAdmin ? 'block' : 'none';
