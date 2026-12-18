@@ -195,10 +195,17 @@
       align-items: center;
       gap: 8px;
     }
+    .user-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .user-controls {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       flex-wrap: wrap;
       justify-content: flex-end;
     }
@@ -309,6 +316,17 @@
         <label class="muted">Password</label>
         <input type="password" id="loginPass" placeholder="Enter password" autocomplete="current-password" />
         <button class="btn-out" style="width:100%;" onclick="handleLogin()">Sign In</button>
+        <button type="button" class="btn-secondary" style="width:100%;margin-top:8px;" onclick="toggleForgotBox()">Forgot Password? Reset Here</button>
+        <div id="forgotBox" style="display:none;margin-top:10px;padding:12px;background:#F8FAFC;border:1px solid var(--border);border-radius:10px;">
+          <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:8px;">Staff Password Reset</div>
+          <label class="muted">Username</label>
+          <input type="text" id="fpUser" placeholder="Enter your username" autocomplete="off" />
+          <label class="muted">Registered Full Name (Verification)</label>
+          <input type="text" id="fpName" placeholder="Enter your full name" autocomplete="off" />
+          <label class="muted">New Password (min 4 chars)</label>
+          <input type="password" id="fpNewPass" placeholder="Enter new password" autocomplete="new-password" />
+          <button type="button" class="btn-in" style="width:100%;" onclick="handleForgotPassword()">Reset Password</button>
+        </div>
       </div>
 
       <!-- REGISTER PANEL -->
@@ -599,6 +617,45 @@
       document.getElementById('panelRegister').classList.toggle('active', !isLogin);
     }
 
+    function toggleForgotBox() {
+      document.getElementById('loginError').style.display = 'none';
+      document.getElementById('loginSuccess').style.display = 'none';
+      const box = document.getElementById('forgotBox');
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function handleForgotPassword() {
+      const u = normUser(document.getElementById('fpUser').value);
+      const name = String(document.getElementById('fpName').value || '').trim().toLowerCase();
+      const nextPass = document.getElementById('fpNewPass').value.trim();
+      const errEl = document.getElementById('loginError');
+      const okEl = document.getElementById('loginSuccess');
+      errEl.style.display = 'none';
+      okEl.style.display = 'none';
+
+      if (!u || !name || nextPass.length < 4) {
+        errEl.textContent = 'Enter your username, full name, and a new password (min 4 characters).';
+        errEl.style.display = 'block';
+        return;
+      }
+      const state = loadState();
+      const idx = findUserIndex(state.users, u);
+      if (idx === -1 || String(state.users[idx].name || '').trim().toLowerCase() !== name) {
+        errEl.textContent = 'Username and full name do not match any registered account.';
+        errEl.style.display = 'block';
+        return;
+      }
+      state.users[idx].password = nextPass;
+      saveState(state);
+      document.getElementById('fpUser').value = '';
+      document.getElementById('fpName').value = '';
+      document.getElementById('fpNewPass').value = '';
+      document.getElementById('forgotBox').style.display = 'none';
+      document.getElementById('loginUser').value = state.users[idx].username;
+      okEl.textContent = 'Password reset complete. You can now sign in with your new password.';
+      okEl.style.display = 'block';
+    }
+
     function handleLogin() {
       const u = document.getElementById('loginUser').value.trim().toLowerCase();
       const p = document.getElementById('loginPass').value;
@@ -865,18 +922,32 @@
       showToast(`Account created for ${name} (${role})`);
     }
 
-    function updateUserRole(username, newRole) {
+    function normUser(val) {
+      return String(val || '').trim().toLowerCase();
+    }
+
+    function findUserIndex(users, username) {
+      const target = normUser(username);
+      return users.findIndex(u => normUser(u.username) === target);
+    }
+
+    function updateUserRole(encodedUsername, newRole) {
+      const username = decodeURIComponent(encodedUsername);
       const session = getSession();
       if (!session || session.role !== 'Admin') {
         showToast('Admin permission required');
         return;
       }
       const state = loadState();
-      const user = state.users.find(u => u.username.toLowerCase() === username.toLowerCase());
-      if (!user) return;
+      const idx = findUserIndex(state.users, username);
+      if (idx === -1) {
+        showToast('User account not found');
+        return;
+      }
+      const user = state.users[idx];
       user.role = newRole;
       saveState(state);
-      if (session.username.toLowerCase() === username.toLowerCase()) {
+      if (normUser(session.username) === normUser(user.username)) {
         session.role = newRole;
         setSession(session);
       }
@@ -884,15 +955,20 @@
       showToast(`Updated ${user.name} → ${newRole}`);
     }
 
-    function resetUserPassword(username) {
+    function resetUserPassword(encodedUsername) {
+      const username = decodeURIComponent(encodedUsername);
       const session = getSession();
       if (!session || session.role !== 'Admin') {
         showToast('Admin permission required');
         return;
       }
       const state = loadState();
-      const user = state.users.find(u => u.username.toLowerCase() === username.toLowerCase());
-      if (!user) return;
+      const idx = findUserIndex(state.users, username);
+      if (idx === -1) {
+        showToast('User account not found');
+        return;
+      }
+      const user = state.users[idx];
       const nextPass = prompt(`Enter new password for ${user.name} (${user.username}):`);
       if (nextPass === null) return;
       const trimmed = nextPass.trim();
@@ -905,23 +981,28 @@
       showToast(`Password reset for ${user.name}`);
     }
 
-    function deleteUser(username) {
+    function deleteUser(encodedUsername) {
+      const username = decodeURIComponent(encodedUsername);
       const session = getSession();
       if (!session || session.role !== 'Admin') {
         showToast('Admin permission required');
         return;
       }
-      if (session.username.toLowerCase() === username.toLowerCase()) {
+      const state = loadState();
+      const idx = findUserIndex(state.users, username);
+      if (idx === -1) {
+        showToast('User account not found');
+        return;
+      }
+      const user = state.users[idx];
+      if (normUser(session.username) === normUser(user.username)) {
         showToast('You cannot delete your own active Admin account');
         return;
       }
-      const state = loadState();
-      const user = state.users.find(u => u.username.toLowerCase() === username.toLowerCase());
-      if (!user) return;
       if (!confirm(`Delete account "${user.name}" (${user.username})? This action removes their portal login access.`)) {
         return;
       }
-      state.users = state.users.filter(u => u.username.toLowerCase() !== username.toLowerCase());
+      state.users.splice(idx, 1);
       saveState(state);
       render();
       showToast(`Deleted user ${user.name}`);
@@ -1062,18 +1143,19 @@
       if (isAdmin) {
         document.getElementById('graceMinutes').value = state.settings.graceMinutes ?? 15;
         document.getElementById('userList').innerHTML = state.users.map(u => {
-          const isSelf = u.username.toLowerCase() === session.username.toLowerCase();
+          const isSelf = normUser(u.username) === normUser(session.username);
+          const encUser = encodeURIComponent(u.username);
           return `<div class="list-item">
-            <div class="list-item-row">
+            <div class="user-row">
               <div><strong>${u.name}</strong><div class="muted">${u.username}</div></div>
               <div class="user-controls">
-                <select class="role-select-inline" onchange="updateUserRole('${u.username}', this.value)">
+                <select class="role-select-inline" onchange="updateUserRole('${encUser}', this.value)">
                   <option value="Staff" ${u.role === 'Staff' ? 'selected' : ''}>Staff</option>
                   <option value="Line Manager" ${u.role === 'Line Manager' ? 'selected' : ''}>Line Manager</option>
                   <option value="Admin" ${u.role === 'Admin' ? 'selected' : ''}>Admin</option>
                 </select>
-                <button class="btn-rst-sm" onclick="resetUserPassword('${u.username}')">Reset PW</button>
-                ${isSelf ? '' : `<button class="btn-del-sm" onclick="deleteUser('${u.username}')">Delete</button>`}
+                <button class="btn-rst-sm" onclick="resetUserPassword('${encUser}')">Reset PW</button>
+                ${isSelf ? '' : `<button class="btn-del-sm" onclick="deleteUser('${encUser}')">Delete</button>`}
               </div>
             </div>
           </div>`;
